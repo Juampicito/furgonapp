@@ -4,22 +4,47 @@
  * INICIO DEL FURGONISTA. Muestra cupos, solicitudes, contratos y resumen del vehículo. Los números vienen del servidor.
  */
 
-import { BusFront, Users, FileCheck2, Clock3, Check, MapPin, ShieldCheck, ArrowRight } from 'lucide-react';
+import {
+  BusFront,
+  Users,
+  FileCheck2,
+  Clock3,
+  Check,
+  MapPin,
+  ShieldCheck,
+  ArrowRight,
+} from 'lucide-react';
 import Link from 'next/link';
 
 import { useDatosDeSesion } from '@/componentes/sesion/datos-de-mi-sesion';
-import { Indicador, EtiquetaEstado, CuposDelVehiculo } from '@/componentes/controles/botones-formularios-y-modales';
+import {
+  Indicador,
+  EtiquetaEstado,
+  CuposDelVehiculo,
+} from '@/componentes/controles/botones-formularios-y-modales';
 
 import { MisCotizaciones } from '@/pantallas/cotizaciones/mis-cotizaciones';
 
+// Muestra el resumen de vehículo, cupos, contratos y solicitudes usando los datos que devuelve el
+// servidor.
 export function InicioFurgonista() {
+  // Obtiene data (panel del servidor), run (guardar y recargar) y busy (operación en curso) del
+  // contexto compartido de esta pestaña.
   const { data } = useDatosDeSesion();
+  // Toma el perfil furgonista que el servidor incluyó en este panel; su UUID es distinto del UUID
+  // de la cuenta.
   const driver = data.drivers[0];
+  // Sin perfil furgonista no se renderiza este formulario; evita leer vehículo o documentos de un
+  // perfil ausente.
   if (!driver) return null;
+  // Obtiene el vehículo asociado al perfil; puede faltar mientras el furgonista aún no lo registra.
   const vehicle = driver.vehicle;
+  // Cuenta registros que todavía requieren una acción para mostrar el indicador de pendientes.
   const pending = data.quotes.filter((q) =>
     ['SOLICITADA', 'EN_REVISION'].includes(q.status),
   ).length;
+  // Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el
+  // estado y los datos calculados arriba.
   return (
     <>
       <div className="overview-banner">
@@ -97,7 +122,9 @@ export function InicioFurgonista() {
           </span>
           <h3>Mi área de cobertura</h3>
           <p>Región Metropolitana</p>
-          {driver.territory?.length > 0 && <p>Zona delimitada en el mapa · {driver.territory.length} puntos</p>}
+          {driver.territory?.length > 0 && (
+            <p>Zona delimitada en el mapa · {driver.territory.length} puntos</p>
+          )}
           <div className="tags">
             {driver.communes.map((c) => (
               <span key={c}>{c}</span>

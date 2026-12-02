@@ -7,5 +7,7 @@ import cl.furgonapp.furgonistas.PerfilFurgonista;
  */
 public interface ValidacionDocumentos {
   /** Exige perfil completo y cada tipo de documento APROBADO antes de habilitar el perfil furgonista. */
-  void aprobarPerfilConDocumentos(PerfilFurgonista driver);
+  void aprobarPerfilConDocumentos(
+    /* perfil del furgonista, con su estado y cobertura */ PerfilFurgonista driver
+  );
 }

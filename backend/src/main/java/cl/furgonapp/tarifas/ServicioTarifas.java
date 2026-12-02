@@ -8,5 +8,8 @@ import java.util.UUID;
  */
 public interface ServicioTarifas {
   /** Obtiene el precio sugerido mediante ServicioTarifas. La implementación actual devuelve una mensualidad simulada de $75.000. */
-  BigDecimal estimarMensualidad(String commune, UUID institutionId);
+  BigDecimal estimarMensualidad(
+    /* comuna */ String commune,
+    /* UUID del colegio */ UUID institutionId
+  );
 }

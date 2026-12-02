@@ -17,11 +17,23 @@ import { MiVehiculo } from '@/pantallas/furgonista/mi-vehiculo';
 import { MisDocumentos } from '@/pantallas/furgonista/mis-documentos';
 import { MiCobertura } from '@/pantallas/furgonista/mi-cobertura';
 
+// Controla el paso activo del perfil y conecta los formularios de cuenta, fotografía, vehículo,
+// documentos y cobertura.
 export function CompletarPerfilFurgonista({ initialStep = 0 }: { initialStep?: number }) {
+  // Obtiene data (panel del servidor), run (guardar y recargar) y busy (operación en curso) del
+  // contexto compartido de esta pestaña.
   const { data, run, busy } = useDatosDeSesion();
+  // Toma el perfil furgonista que el servidor incluyó en este panel; su UUID es distinto del UUID
+  // de la cuenta.
   const driver = data.drivers[0];
+  // step guarda paso activo del proceso de completar el perfil; setStep lo cambia y hace que React
+  // vuelva a mostrar el componente con ese valor.
   const [step, setStep] = useState(initialStep);
+  // Sin perfil furgonista no se renderiza este formulario; evita leer vehículo o documentos de un
+  // perfil ausente.
   if (!driver) return null;
+  // Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el
+  // estado y los datos calculados arriba.
   return (
     <>
       <div className="setup-heading">
@@ -34,7 +46,15 @@ export function CompletarPerfilFurgonista({ initialStep = 0 }: { initialStep?: n
       <div className="steps">
         {['Datos personales', 'Mi vehículo', 'Documentación', 'Área de cobertura'].map(
           (label, i) => (
-            <button key={label} className={step === i ? 'active' : ''} onClick={() => setStep(i)}>
+            <button
+              key={label}
+              className={step === i ? 'active' : ''}
+              onClick={() =>
+                /* Actualiza paso activo del proceso de completar el perfil y React vuelve a mostrar el componente con el nuevo valor. */ setStep(
+                  i,
+                )
+              }
+            >
               <span>{i + 1}</span>
               {label}
             </button>
@@ -43,12 +63,26 @@ export function CompletarPerfilFurgonista({ initialStep = 0 }: { initialStep?: n
       </div>
       {step === 0 && (
         <>
-          <MisDatosPersonales onDone={() => setStep(1)} />
+          <MisDatosPersonales
+            onDone={() =>
+              /* Se ejecuta solo después de guardar correctamente y permite avanzar el flujo o cerrar la edición. */ setStep(
+                1,
+              )
+            }
+          />
           <FotoYPresentacion />
         </>
       )}
       {step === 1 && (
-        <MiVehiculo vehicle={driver.vehicle} driverId={driver.id} onDone={() => setStep(2)} />
+        <MiVehiculo
+          vehicle={driver.vehicle}
+          driverId={driver.id}
+          onDone={() =>
+            /* Se ejecuta solo después de guardar correctamente y permite avanzar el flujo o cerrar la edición. */ setStep(
+              2,
+            )
+          }
+        />
       )}
       {step === 2 && <MisDocumentos />}
       {step === 3 && <MiCobertura />}
@@ -64,8 +98,13 @@ export function CompletarPerfilFurgonista({ initialStep = 0 }: { initialStep?: n
         <Boton
           disabled={busy}
           onClick={() =>
+            // Solicita revisión del perfil; la aprobación corresponde después a administración.
             run(
-              () => consultarApi(`/drivers/${driver.id}/submit`, 'POST'),
+              () =>
+                /* Solicita revisión del perfil; la aprobación corresponde después a administración. */ consultarApi(
+                  `/drivers/${driver.id}/submit`,
+                  'POST',
+                ),
               'Perfil enviado a revisión. Ingresa como administrador para aprobarlo.',
             )
           }

@@ -11,18 +11,29 @@ import { consultarApi } from '@/conexion-con-servidor/cliente-api';
 import { formatearPesos, formatearFecha } from '@/utilidades/formatos-y-colores';
 import type { Quote } from '@/datos/tipos-de-datos';
 
+// Presenta solicitudes y ofertas con las acciones habilitadas para cada participante; los diálogos piden confirmación antes de resolverlas.
 export function MisCotizaciones({ compact = false }: { compact?: boolean }) {
+  // Obtiene data (panel del servidor), run (guardar y recargar) y busy (operación en curso) del contexto compartido de esta pestaña.
   const { data, run, busy } = useDatosDeSesion();
+  // selected guarda elemento seleccionado para abrir su ficha o diálogo; setSelected lo cambia y hace que React vuelva a mostrar el componente con ese valor.
   const [selected, setSelected] = useState<Quote | null>(null);
+  // price guarda mensualidad que se escribirá en la oferta; setPrice lo cambia y hace que React vuelva a mostrar el componente con ese valor.
   const [price, setPrice] = useState(78000);
+  // accept guarda oferta pendiente de confirmar su aceptación; setAccept lo cambia y hace que React vuelva a mostrar el componente con ese valor.
   const [accept, setAccept] = useState<Quote | null>(null);
+  // reject guarda cotización pendiente de confirmar su cierre; setReject lo cambia y hace que React vuelva a mostrar el componente con ese valor.
   const [reject, setReject] = useState<Quote | null>(null);
+  // Determina qué acciones mostrar a este participante; el servidor comprueba de nuevo los permisos al recibirlas.
   const isDriver = data.user.role === 'FURGONISTA';
+  // Determina qué acciones mostrar a este participante; el servidor comprueba de nuevo los permisos al recibirlas.
   const isGuardian = data.user.role === 'APODERADO';
+  // Cuenta registros que todavía requieren una acción para mostrar el indicador de pendientes.
   const pending = data.quotes.filter((q) =>
     ['SOLICITADA', 'EN_REVISION', 'OFERTA_ENVIADA'].includes(q.status),
   );
+  // En modo compacto muestra hasta cuatro pendientes; en el panel completo utiliza todas las cotizaciones permitidas.
   const quotes = compact ? pending.slice(0, 4) : data.quotes;
+  // Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el estado y los datos calculados arriba.
   return (
     <>
       <div className="section-title">
@@ -36,6 +47,7 @@ export function MisCotizaciones({ compact = false }: { compact?: boolean }) {
         </div>
         <span className="count-pill">{pending.length} pendientes</span>
       </div>
+      {/* Dibuja cada cotización con los datos de sus participantes y las acciones permitidas para su estado. */}
       {quotes.length === 0 ? (
         <EstadoVacio title="Todo al día">
           {isDriver
@@ -44,6 +56,7 @@ export function MisCotizaciones({ compact = false }: { compact?: boolean }) {
         </EstadoVacio>
       ) : (
         <div className="quote-list">
+          {/* Dibuja cada cotización con los datos de sus participantes y las acciones permitidas para su estado. */}
           {quotes.map((q) => (
             <article className="panel quote-card" key={q.id}>
               <div className="quote-heading">
@@ -94,7 +107,7 @@ export function MisCotizaciones({ compact = false }: { compact?: boolean }) {
                 <div className="actions">
                   {['SOLICITADA', 'EN_REVISION', 'OFERTA_ENVIADA'].includes(q.status) &&
                     (isDriver || isGuardian) && (
-                      <Boton variant="ghost" disabled={busy} onClick={() => setReject(q)}>
+                      <Boton variant="ghost" disabled={busy} onClick={() => /* Actualiza cotización pendiente de confirmar su cierre y React vuelve a mostrar el componente con el nuevo valor. */ setReject(q)}>
                         {isGuardian && q.status !== 'OFERTA_ENVIADA'
                           ? 'Cancelar solicitud'
                           : 'Rechazar'}
@@ -105,7 +118,8 @@ export function MisCotizaciones({ compact = false }: { compact?: boolean }) {
                       variant="secondary"
                       disabled={busy}
                       onClick={() =>
-                        run(() => consultarApi(`/quotes/${q.id}/review`, 'POST'), 'Solicitud en revisión')
+                        // Marca la solicitud en revisión para que el furgonista continúe preparando una oferta.
+                        run(() => /* Marca la solicitud en revisión para que el furgonista continúe preparando una oferta. */ consultarApi(`/quotes/${q.id}/review`, 'POST'), 'Solicitud en revisión')
                       }
                     >
                       Revisar
@@ -114,8 +128,10 @@ export function MisCotizaciones({ compact = false }: { compact?: boolean }) {
                   {isDriver && ['SOLICITADA', 'EN_REVISION'].includes(q.status) && (
                     <Boton
                       disabled={busy}
-                      onClick={() => {
+                      onClick={() => /* Actualiza elemento seleccionado para abrir su ficha o diálogo y React vuelve a mostrar el componente con el nuevo valor. */ {
+                        // Actualiza elemento seleccionado para abrir su ficha o diálogo y React vuelve a mostrar el componente con el nuevo valor.
                         setSelected(q);
+                        // Actualiza mensualidad que se escribirá en la oferta y React vuelve a mostrar el componente con el nuevo valor.
                         setPrice(q.suggestedPrice);
                       }}
                     >
@@ -123,7 +139,7 @@ export function MisCotizaciones({ compact = false }: { compact?: boolean }) {
                     </Boton>
                   )}
                   {isGuardian && q.status === 'OFERTA_ENVIADA' && (
-                    <Boton disabled={busy} onClick={() => setAccept(q)}>
+                    <Boton disabled={busy} onClick={() => /* Actualiza oferta pendiente de confirmar su aceptación y React vuelve a mostrar el componente con el nuevo valor. */ setAccept(q)}>
                       <Check size={17} /> Aceptar oferta
                     </Boton>
                   )}
@@ -138,17 +154,21 @@ export function MisCotizaciones({ compact = false }: { compact?: boolean }) {
           ))}
         </div>
       )}
+      {/* Este bloque solo aparece cuando existe el mensaje o elemento seleccionado; al volver a null se retira de la pantalla. */}
       {selected && (
-        <Modal title="Enviar una oferta" onClose={() => setSelected(null)}>
+        <Modal title="Enviar una oferta" onClose={() => /* Retira el elemento seleccionado para cerrar el diálogo sin enviar otra operación al servidor. */ setSelected(null)}>
           <form
-            onSubmit={async (e) => {
+            onSubmit={async (e) => /* Al enviar el formulario, valida el estado actual y espera la respuesta antes de avanzar o cerrar el diálogo. */ {
+              // Evita el envío HTML que recargaría la página; el formulario se resolverá con JavaScript y peticiones a la API.
               e.preventDefault();
+              // Solo cierra el diálogo o avanza al siguiente paso cuando run confirma que el servidor guardó la operación.
               if (
                 await run(
-                  () => consultarApi(`/quotes/${selected.id}/offer`, 'POST', { monthlyPrice: price }),
+                  () => /* Envía la mensualidad ofrecida; el servidor comprueba estado, dueño y margen máximo. */ consultarApi(`/quotes/${selected.id}/offer`, 'POST', { monthlyPrice: price }),
                   'Oferta enviada al apoderado',
                 )
               )
+                // Cierra o limpia selected: null indica que ya no hay un elemento seleccionado para ese diálogo o resultado.
                 setSelected(null);
             }}
           >
@@ -166,7 +186,7 @@ export function MisCotizaciones({ compact = false }: { compact?: boolean }) {
                 min={1}
                 step={1}
                 value={price}
-                onChange={(e) => setPrice(Number(e.target.value))}
+                onChange={(e) => /* Actualiza mensualidad que se escribirá en la oferta y React vuelve a mostrar el componente con el nuevo valor. */ setPrice(Number(e.target.value))}
               />
             </Campo>
             <p className="muted">
@@ -175,7 +195,7 @@ export function MisCotizaciones({ compact = false }: { compact?: boolean }) {
               {data.maxPriceDeviationPercentage}% sobre el valor sugerido).
             </p>
             <div className="modal-actions">
-              <Boton variant="secondary" type="button" onClick={() => setSelected(null)}>
+              <Boton variant="secondary" type="button" onClick={() => /* Cierra o limpia selected: null indica que ya no hay un elemento seleccionado para ese diálogo o resultado. */ setSelected(null)}>
                 Volver
               </Boton>
               <Boton disabled={busy}>Enviar oferta</Boton>
@@ -183,8 +203,9 @@ export function MisCotizaciones({ compact = false }: { compact?: boolean }) {
           </form>
         </Modal>
       )}
+      {/* Este bloque solo aparece cuando existe el mensaje o elemento seleccionado; al volver a null se retira de la pantalla. */}
       {accept && (
-        <Modal title="Confirma tu próximo viaje" onClose={() => setAccept(null)}>
+        <Modal title="Confirma tu próximo viaje" onClose={() => /* Retira el elemento seleccionado para cerrar el diálogo sin enviar otra operación al servidor. */ setAccept(null)}>
           <p>
             Al aceptar la oferta de <strong>{accept.driverName}</strong>, reservaremos un cupo y
             crearemos tu contrato.
@@ -197,18 +218,20 @@ export function MisCotizaciones({ compact = false }: { compact?: boolean }) {
             No se realizará ningún cobro. El sistema de pagos está pendiente de implementación.
           </p>
           <div className="modal-actions">
-            <Boton variant="secondary" onClick={() => setAccept(null)}>
+            <Boton variant="secondary" onClick={() => /* Cierra o limpia accept: null indica que ya no hay un elemento seleccionado para ese diálogo o resultado. */ setAccept(null)}>
               Volver
             </Boton>
             <Boton
               disabled={busy}
-              onClick={async () => {
+              onClick={async () => /* Pide aceptar la oferta y reservar el cupo; el servidor ejecuta contrato y validaciones dentro de una transacción. */ {
+                // Solo cierra el diálogo o avanza al siguiente paso cuando run confirma que el servidor guardó la operación.
                 if (
                   await run(
-                    () => consultarApi(`/quotes/${accept.id}/accept`, 'POST'),
+                    () => /* Pide aceptar la oferta y reservar el cupo; el servidor ejecuta contrato y validaciones dentro de una transacción. */ consultarApi(`/quotes/${accept.id}/accept`, 'POST'),
                     'Oferta aceptada. Contrato activo y cupo reservado.',
                   )
                 )
+                  // Cierra o limpia accept: null indica que ya no hay un elemento seleccionado para ese diálogo o resultado.
                   setAccept(null);
               }}
             >
@@ -217,20 +240,23 @@ export function MisCotizaciones({ compact = false }: { compact?: boolean }) {
           </div>
         </Modal>
       )}
+      {/* Este bloque solo aparece cuando existe el mensaje o elemento seleccionado; al volver a null se retira de la pantalla. */}
       {reject && (
-        <Modal title="¿Cerrar esta cotización?" onClose={() => setReject(null)}>
+        <Modal title="¿Cerrar esta cotización?" onClose={() => /* Retira el elemento seleccionado para cerrar el diálogo sin enviar otra operación al servidor. */ setReject(null)}>
           <p>La solicitud quedará cerrada. Si lo necesitas, podrás iniciar una nueva cotización.</p>
           <div className="modal-actions">
-            <Boton variant="secondary" onClick={() => setReject(null)}>
+            <Boton variant="secondary" onClick={() => /* Cierra o limpia reject: null indica que ya no hay un elemento seleccionado para ese diálogo o resultado. */ setReject(null)}>
               Volver
             </Boton>
             <Boton
               variant="danger"
               disabled={busy}
-              onClick={async () => {
+              onClick={async () => /* Pide rechazar o cancelar la cotización según su estado y el participante autenticado. */ {
+                // Solo cierra el diálogo o avanza al siguiente paso cuando run confirma que el servidor guardó la operación.
                 if (
-                  await run(() => consultarApi(`/quotes/${reject.id}/reject`, 'POST'), 'Cotización cerrada')
+                  await run(() => /* Pide rechazar o cancelar la cotización según su estado y el participante autenticado. */ consultarApi(`/quotes/${reject.id}/reject`, 'POST'), 'Cotización cerrada')
                 )
+                  // Cierra o limpia reject: null indica que ya no hay un elemento seleccionado para ese diálogo o resultado.
                   setReject(null);
               }}
             >

@@ -9,6 +9,9 @@ import org.springframework.data.repository.query.Param;
  * CONSULTAS A LA BASE: USUARIOS. Spring Data implementa esta interfaz; findBy filtra, countBy cuenta y lockBy bloquea según su consulta.
  */
 public interface RepositorioUsuarios extends JpaRepository<Usuario, UUID> {
-  java.util.Optional<Usuario> findByEmailIgnoreCase(String email);
-  java.util.List<Usuario> findByRole(Rol role);
+  // Busca registros filtrando por correo. Spring Data implementa esta firma sin distinguir
+  // mayúsculas del correo.
+  java.util.Optional<Usuario> findByEmailIgnoreCase(/* correo electrónico */ String email);
+  // Busca registros filtrando por rol. Spring Data implementa esta firma.
+  java.util.List<Usuario> findByRole(/* rol de acceso */ Rol role);
 }

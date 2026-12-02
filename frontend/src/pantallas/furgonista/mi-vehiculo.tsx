@@ -11,16 +11,23 @@ import { Boton, Campo } from '@/componentes/controles/botones-formularios-y-moda
 
 import type { Vehicle } from '@/datos/tipos-de-datos';
 
+// Conserva los campos editables del vehículo, sube su foto y envía la capacidad al servidor para
+// validarla contra los contratos activos.
 export function MiVehiculo({
   vehicle,
   driverId,
   onDone,
 }: {
   vehicle: Vehicle | null;
+  // driverId: UUID del perfil furgonista, distinto del UUID de su cuenta.
   driverId: string;
   onDone: () => void;
 }) {
+  // Obtiene data (panel del servidor), run (guardar y recargar) y busy (operación en curso) del
+  // contexto compartido de esta pestaña.
   const { run, busy } = useDatosDeSesion();
+  // form guarda campos editables antes de guardarlos; setForm lo cambia y hace que React vuelva a
+  // mostrar el componente con ese valor.
   const [form, setForm] = useState<Omit<Vehicle, 'id' | 'occupied' | 'available'>>(
     vehicle ?? {
       plate: '',
@@ -32,13 +39,29 @@ export function MiVehiculo({
       photoId: null,
     },
   );
+  // Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el
+  // estado y los datos calculados arriba.
   return (
     <form
       className="panel form-panel"
-      onSubmit={async (e) => {
+      onSubmit={async (
+        e,
+      ) => /* Al enviar el formulario, valida el estado actual y espera la respuesta antes de avanzar o cerrar el diálogo. */ {
+        // Evita el envío HTML que recargaría la página; el formulario se resolverá con JavaScript y
+        // peticiones a la API.
         e.preventDefault();
+        // Solo cierra el diálogo o avanza al siguiente paso cuando run confirma que el servidor
+        // guardó la operación.
         if (
-          await run(() => consultarApi(`/drivers/${driverId}/vehicle`, 'PUT', form), 'Vehículo actualizado')
+          await run(
+            () =>
+              /* Envía el vehículo y su capacidad; el servidor impide reducirla por debajo de contratos activos. */ consultarApi(
+                `/drivers/${driverId}/vehicle`,
+                'PUT',
+                form,
+              ),
+            'Vehículo actualizado',
+          )
         )
           onDone();
       }}
@@ -53,7 +76,11 @@ export function MiVehiculo({
             <input
               required
               value={form[key]}
-              onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+              onChange={(e) =>
+                /* Actualiza el estado del formulario conservando sus demás campos con ...form; el guardado en el servidor ocurre después. */ setForm(
+                  { ...form, [key]: e.target.value },
+                )
+              }
             />
           </Campo>
         ))}
@@ -64,7 +91,11 @@ export function MiVehiculo({
             max={2030}
             required
             value={form.manufactureYear}
-            onChange={(e) => setForm({ ...form, manufactureYear: Number(e.target.value) })}
+            onChange={(e) =>
+              /* Actualiza el estado del formulario conservando sus demás campos con ...form; el guardado en el servidor ocurre después. */ setForm(
+                { ...form, manufactureYear: Number(e.target.value) },
+              )
+            }
           />
         </Campo>
         <Campo label="Capacidad total de pasajeros">
@@ -74,7 +105,11 @@ export function MiVehiculo({
             max={60}
             required
             value={form.capacity}
-            onChange={(e) => setForm({ ...form, capacity: Number(e.target.value) })}
+            onChange={(e) =>
+              /* Actualiza el estado del formulario conservando sus demás campos con ...form; el guardado en el servidor ocurre después. */ setForm(
+                { ...form, capacity: Number(e.target.value) },
+              )
+            }
           />
         </Campo>
       </div>
@@ -91,13 +126,28 @@ export function MiVehiculo({
             type="file"
             accept="image/png,image/jpeg"
             disabled={busy}
-            onChange={async (e) => {
+            onChange={async (
+              e,
+            ) => /* Actualiza el estado del formulario conservando sus demás campos con ...form; el guardado en el servidor ocurre después. */ {
+              // Toma el primer archivo elegido en el input; el encadenamiento opcional evita fallar
+              // si se canceló la selección.
               const file = e.target.files?.[0];
+              // Solo inicia la subida si el usuario eligió un archivo; cancelar el selector no
+              // envía una petición vacía.
               if (file)
-                await run(async () => {
-                  const photoId = await subirImagen(file);
-                  setForm((f) => ({ ...f, photoId }));
-                }, 'Fotografía cargada. Guarda el vehículo para aplicarla.');
+                // Ejecuta la operación mediante run, que después recarga el panel y muestra el
+                // mensaje de resultado.
+                await run(
+                  async () => /* Operación que run ejecutará antes de recargar el panel y mostrar el resultado. */ {
+                    // Conserva el UUID que devolvió la subida de la imagen; el formulario guardará
+                    // esa referencia, no los bytes.
+                    const photoId = await subirImagen(file);
+                    // Actualiza el estado del formulario conservando sus demás campos con ...form; el
+                    // guardado en el servidor ocurre después.
+                    setForm((f) => ({ ...f, photoId }));
+                  },
+                  'Fotografía cargada. Guarda el vehículo para aplicarla.',
+                );
             }}
           />
         </Campo>

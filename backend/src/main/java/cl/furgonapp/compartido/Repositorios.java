@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 /**
  * ACCESO TIPADO A LA BASE. Agrupa los repositorios usados por los servicios; cada accesor apunta al repositorio de su dominio.
  */
+// Spring crea y administra una instancia de este componente.
 @Component
 public record Repositorios(
   /** Cuentas de usuario. */

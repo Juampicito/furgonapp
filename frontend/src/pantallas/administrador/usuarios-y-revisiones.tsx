@@ -4,28 +4,74 @@
  * PANEL ADMINISTRADOR. Cambia según section: usuarios, perfiles, vehículos, documentos, cotizaciones, contratos y cupos. Las aprobaciones se envían al backend.
  */
 import { useState } from 'react';
-import { Users, BusFront, FileCheck2, GraduationCap, Download, Check, X, Pencil } from 'lucide-react';
+import {
+  Users,
+  BusFront,
+  FileCheck2,
+  GraduationCap,
+  Download,
+  Check,
+  X,
+  Pencil,
+} from 'lucide-react';
 import { useDatosDeSesion } from '@/componentes/sesion/datos-de-mi-sesion';
-import { Boton, Indicador, EtiquetaEstado, Modal, Campo, CuposDelVehiculo } from '@/componentes/controles/botones-formularios-y-modales';
+import {
+  Boton,
+  Indicador,
+  EtiquetaEstado,
+  Modal,
+  Campo,
+  CuposDelVehiculo,
+} from '@/componentes/controles/botones-formularios-y-modales';
 import { consultarApi, descargarDocumento } from '@/conexion-con-servidor/cliente-api';
 import { labels, formatearFecha } from '@/utilidades/formatos-y-colores';
 import type { DriverDocument, User } from '@/datos/tipos-de-datos';
 import { MisDatosPersonales } from '@/pantallas/mi-cuenta/mis-datos-personales';
 import { MisCotizaciones } from '@/pantallas/cotizaciones/mis-cotizaciones';
 import { MisContratos } from '@/pantallas/contratos/mis-contratos';
+// Selecciona tablas y revisiones de administración según la sección; las acciones PATCH cambian
+// perfiles, documentos o cuentas.
 export function PanelAdministrador({ section }: { section: string }) {
+  // Obtiene data (panel del servidor), run (guardar y recargar) y busy (operación en curso) del
+  // contexto compartido de esta pestaña.
   const { data, run, busy } = useDatosDeSesion();
+  // review guarda documento seleccionado para revisar, o null si el diálogo está cerrado; setReview
+  // lo cambia y hace que React vuelva a mostrar el componente con ese valor.
   const [review, setReview] = useState<DriverDocument | null>(null);
+  // note guarda observación que administración escribirá en la revisión; setNote lo cambia y hace
+  // que React vuelva a mostrar el componente con ese valor.
   const [note, setNote] = useState('');
+  // edit guarda cuenta que administración quiere editar; setEdit lo cambia y hace que React vuelva
+  // a mostrar el componente con ese valor.
   const [edit, setEdit] = useState<User | null>(null);
+  // toggle guarda cuenta sobre la que se confirmará activar/desactivar; setToggle lo cambia y hace
+  // que React vuelva a mostrar el componente con ese valor.
   const [toggle, setToggle] = useState<User | null>(null);
+  // filter guarda UUID del furgonista elegido para filtrar documentos; setFilter lo cambia y hace
+  // que React vuelva a mostrar el componente con ese valor.
   const [filter, setFilter] = useState('');
+  // Aplica el filtro por UUID de furgonista a los documentos; si falta la lista o no hay filtro,
+  // usa el caso indicado.
   const docs = (data.documents ?? []).filter((d) => !filter || d.driverId === filter);
+  // Cuenta registros que todavía requieren una acción para mostrar el indicador de pendientes.
   const pending = data.documents?.filter((d) => d.status === 'PENDIENTE').length ?? 0;
-  if (section === 'cotizaciones') return <MisCotizaciones />;
-  if (section === 'contratos') return <MisContratos />;
+  // Selecciona la pantalla que corresponde a esta sección y rol; los demás casos continúan con las
+  // alternativas siguientes.
+  if (section === 'cotizaciones')
+    /* Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el estado y los datos calculados arriba. */ return (
+      <MisCotizaciones />
+    );
+  // Selecciona la pantalla que corresponde a esta sección y rol; los demás casos continúan con las
+  // alternativas siguientes.
+  if (section === 'contratos')
+    /* Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el estado y los datos calculados arriba. */ return (
+      <MisContratos />
+    );
+  // Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el
+  // estado y los datos calculados arriba.
   return (
     <>
+      {/* Renderiza esta parte solo para las secciones del menú que cumplen la condición. */}
       {section === 'inicio' && (
         <>
           <div className="stats-grid">
@@ -56,11 +102,11 @@ export function PanelAdministrador({ section }: { section: string }) {
           </div>
           <div className="soft-note">
             <ShieldText />
-            La aprobación de documentos es manual. No se consultan
-            registros gubernamentales.
+            La aprobación de documentos es manual. No se consultan registros gubernamentales.
           </div>
         </>
       )}
+      {/* Dibuja una fila o tarjeta por furgonista; key usa su UUID para que React conserve la identidad al actualizar la lista. */}
       {['inicio', 'furgonistas', 'vehiculos', 'cupos'].includes(section) && (
         <>
           <div className="section-title">
@@ -81,11 +127,16 @@ export function PanelAdministrador({ section }: { section: string }) {
                 </tr>
               </thead>
               <tbody>
+                {/* Dibuja una fila o tarjeta por furgonista; key usa su UUID para que React conserve la identidad al actualizar la lista. */}
                 {data.drivers.map((d) => (
                   <tr key={d.id}>
                     <td>
                       <strong>{d.name}</strong>
-                      <small>{d.territory?.length ? 'Zona delimitada en el mapa' : d.communes.join(' · ')}</small>
+                      <small>
+                        {d.territory?.length
+                          ? 'Zona delimitada en el mapa'
+                          : d.communes.join(' · ')}
+                      </small>
                     </td>
                     <td>
                       {d.vehicle?.brand} {d.vehicle?.model}
@@ -101,8 +152,15 @@ export function PanelAdministrador({ section }: { section: string }) {
                           variant="secondary"
                           disabled={busy}
                           onClick={() =>
+                            // Envía la aprobación o rechazo del perfil; el servidor vuelve a
+                            // comprobar los requisitos.
                             run(
-                              () => consultarApi(`/admin/drivers/${d.id}`, 'PATCH', { status: 'APROBADO' }),
+                              () =>
+                                /* Envía la aprobación o rechazo del perfil; el servidor vuelve a comprobar los requisitos. */ consultarApi(
+                                  `/admin/drivers/${d.id}`,
+                                  'PATCH',
+                                  { status: 'APROBADO' },
+                                ),
                               'Perfil aprobado',
                             )
                           }
@@ -113,8 +171,12 @@ export function PanelAdministrador({ section }: { section: string }) {
                           variant="ghost"
                           disabled={busy}
                           onClick={() =>
+                            // Envía la aprobación o rechazo del perfil; el servidor vuelve a
+                            // comprobar los requisitos.
                             run(
                               () =>
+                                // Envía la aprobación o rechazo del perfil; el servidor vuelve a
+                                // comprobar los requisitos.
                                 consultarApi(`/admin/drivers/${d.id}`, 'PATCH', {
                                   status: 'RECHAZADO',
                                   reason: 'Perfil rechazado en revisión administrativa',
@@ -134,6 +196,7 @@ export function PanelAdministrador({ section }: { section: string }) {
           </div>
         </>
       )}
+      {/* Dibuja una fila o tarjeta por furgonista; key usa su UUID para que React conserve la identidad al actualizar la lista. */}
       {['inicio', 'documentos'].includes(section) && (
         <>
           <div className="section-title">
@@ -144,9 +207,14 @@ export function PanelAdministrador({ section }: { section: string }) {
             <select
               aria-label="Filtrar documentos por furgonista"
               value={filter}
-              onChange={(e) => setFilter(e.target.value)}
+              onChange={(e) =>
+                /* Actualiza UUID del furgonista elegido para filtrar documentos y React vuelve a mostrar el componente con el nuevo valor. */ setFilter(
+                  e.target.value,
+                )
+              }
             >
               <option value="">Todos los furgonistas</option>
+              {/* Dibuja una fila o tarjeta por furgonista; key usa su UUID para que React conserve la identidad al actualizar la lista. */}
               {data.drivers.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
@@ -184,15 +252,29 @@ export function PanelAdministrador({ section }: { section: string }) {
                           title="Descargar documento"
                           aria-label={`Descargar ${d.filename}`}
                           onClick={() =>
-                            run(() => descargarDocumento(d.id, d.filename), 'Documento descargado')
+                            // Ejecuta esta acción al pulsar el control; sus argumentos indican el
+                            // registro seleccionado.
+                            run(
+                              () =>
+                                /* Operación que run ejecutará antes de recargar el panel y mostrar el resultado. */ descargarDocumento(
+                                  d.id,
+                                  d.filename,
+                                ),
+                              'Documento descargado',
+                            )
                           }
                         >
                           <Download size={17} />
                         </button>
                         <Boton
                           variant="secondary"
-                          onClick={() => {
+                          onClick={() => /* Actualiza documento seleccionado para revisar, o null si el diálogo está cerrado y React vuelve a mostrar el componente con el nuevo valor. */ {
+                            // Actualiza documento seleccionado para revisar, o null si el diálogo
+                            // está cerrado y React vuelve a mostrar el componente con el nuevo
+                            // valor.
                             setReview(d);
+                            // Actualiza observación que administración escribirá en la revisión y
+                            // React vuelve a mostrar el componente con el nuevo valor.
                             setNote(d.reviewNote ?? '');
                           }}
                         >
@@ -207,10 +289,14 @@ export function PanelAdministrador({ section }: { section: string }) {
           </div>
         </>
       )}
+      {/* Renderiza esta parte solo para las secciones del menú que cumplen la condición. */}
       {['usuarios', 'apoderados'].includes(section) && (
         <>
           <div className="section-title">
-            <h2>{section === 'apoderados' ? 'Apoderados' : 'Usuarios del sistema'}</h2>
+            <h2>
+              {/* Renderiza esta parte solo para las secciones del menú que cumplen la condición. */}
+              {section === 'apoderados' ? 'Apoderados' : 'Usuarios del sistema'}
+            </h2>
           </div>
           <div className="table-wrap panel">
             <table>
@@ -249,14 +335,22 @@ export function PanelAdministrador({ section }: { section: string }) {
                           <button
                             aria-label={`Editar ${u.firstName}`}
                             className="icon-button"
-                            onClick={() => setEdit(u)}
+                            onClick={() =>
+                              /* Actualiza cuenta que administración quiere editar y React vuelve a mostrar el componente con el nuevo valor. */ setEdit(
+                                u,
+                              )
+                            }
                           >
                             <Pencil size={17} />
                           </button>
                           <Boton
                             variant="secondary"
                             disabled={busy || u.id === data.user.id}
-                            onClick={() => setToggle(u)}
+                            onClick={() =>
+                              /* Actualiza cuenta sobre la que se confirmará activar/desactivar y React vuelve a mostrar el componente con el nuevo valor. */ setToggle(
+                                u,
+                              )
+                            }
                           >
                             {u.active ? 'Desactivar' : 'Activar'}
                           </Boton>
@@ -269,10 +363,12 @@ export function PanelAdministrador({ section }: { section: string }) {
           </div>
         </>
       )}
+      {/* Presenta una entrada por resultado del directorio; las acciones usan el UUID del colegio elegido. */}
       {section === 'colegios' && (
         <>
           <h2 className="subheading">Instituciones</h2>
           <div className="institution-grid">
+            {/* Presenta una entrada por resultado del directorio; las acciones usan el UUID del colegio elegido. */}
             {data.institutions.map((i) => (
               <div className="panel institution-card" key={i.id}>
                 <h3>{i.name}</h3>
@@ -289,8 +385,16 @@ export function PanelAdministrador({ section }: { section: string }) {
           </div>
         </>
       )}
+      {/* Este bloque solo aparece cuando existe el mensaje o elemento seleccionado; al volver a null se retira de la pantalla. */}
       {review && (
-        <Modal title="Revisar documento" onClose={() => setReview(null)}>
+        <Modal
+          title="Revisar documento"
+          onClose={() =>
+            /* Retira el elemento seleccionado para cerrar el diálogo sin enviar otra operación al servidor. */ setReview(
+              null,
+            )
+          }
+        >
           <h3>{labels[review.type]}</h3>
           <p>{data.drivers.find((d) => d.id === review.driverId)?.name}</p>
           <Campo label="Observación de la revisión">
@@ -298,7 +402,11 @@ export function PanelAdministrador({ section }: { section: string }) {
               maxLength={255}
               rows={3}
               value={note}
-              onChange={(e) => setNote(e.target.value)}
+              onChange={(e) =>
+                /* Actualiza observación que administración escribirá en la revisión y React vuelve a mostrar el componente con el nuevo valor. */ setNote(
+                  e.target.value,
+                )
+              }
             />
           </Campo>
           <div className="modal-actions">
@@ -313,13 +421,22 @@ export function PanelAdministrador({ section }: { section: string }) {
                       ? 'danger'
                       : 'secondary'
                 }
-                onClick={async () => {
+                onClick={async () => /* Guarda el estado y la observación de la revisión documental mediante PATCH. */ {
+                  // Solo cierra el diálogo o avanza al siguiente paso cuando run confirma que el
+                  // servidor guardó la operación.
                   if (
                     await run(
-                      () => consultarApi(`/admin/documents/${review.id}`, 'PATCH', { status, note }),
+                      () =>
+                        /* Guarda el estado y la observación de la revisión documental mediante PATCH. */ consultarApi(
+                          `/admin/documents/${review.id}`,
+                          'PATCH',
+                          { status, note },
+                        ),
                       'Revisión guardada',
                     )
                   )
+                    // Cierra o limpia review: null indica que ya no hay un elemento seleccionado
+                    // para ese diálogo o resultado.
                     setReview(null);
                 }}
               >
@@ -338,15 +455,36 @@ export function PanelAdministrador({ section }: { section: string }) {
           </div>
         </Modal>
       )}
+      {/* Este bloque solo aparece cuando existe el mensaje o elemento seleccionado; al volver a null se retira de la pantalla. */}
       {edit && (
-        <Modal title="Editar usuario" onClose={() => setEdit(null)}>
-          <MisDatosPersonales key={edit.id} user={edit} onDone={() => setEdit(null)} />
+        <Modal
+          title="Editar usuario"
+          onClose={() =>
+            /* Retira el elemento seleccionado para cerrar el diálogo sin enviar otra operación al servidor. */ setEdit(
+              null,
+            )
+          }
+        >
+          <MisDatosPersonales
+            key={edit.id}
+            user={edit}
+            onDone={() =>
+              /* Se ejecuta solo después de guardar correctamente y permite avanzar el flujo o cerrar la edición. */ setEdit(
+                null,
+              )
+            }
+          />
         </Modal>
       )}
+      {/* Este bloque solo aparece cuando existe el mensaje o elemento seleccionado; al volver a null se retira de la pantalla. */}
       {toggle && (
         <Modal
           title={`${toggle.active ? 'Desactivar' : 'Activar'} cuenta`}
-          onClose={() => setToggle(null)}
+          onClose={() =>
+            /* Retira el elemento seleccionado para cerrar el diálogo sin enviar otra operación al servidor. */ setToggle(
+              null,
+            )
+          }
         >
           <p>
             La cuenta de {toggle.firstName} {toggle.lastName}{' '}
@@ -355,19 +493,33 @@ export function PanelAdministrador({ section }: { section: string }) {
               : 'recuperará el acceso al sistema.'}
           </p>
           <div className="modal-actions">
-            <Boton variant="secondary" onClick={() => setToggle(null)}>
+            <Boton
+              variant="secondary"
+              onClick={() =>
+                /* Cierra o limpia toggle: null indica que ya no hay un elemento seleccionado para ese diálogo o resultado. */ setToggle(
+                  null,
+                )
+              }
+            >
               Volver
             </Boton>
             <Boton
               disabled={busy}
-              onClick={async () => {
+              onClick={async () => /* Cambia la activación de la cuenta tras confirmar la acción administrativa. */ {
+                // Solo cierra el diálogo o avanza al siguiente paso cuando run confirma que el
+                // servidor guardó la operación.
                 if (
                   await run(
                     () =>
-                      consultarApi(`/admin/users/${toggle.id}/active`, 'PATCH', { active: !toggle.active }),
+                      // Cambia la activación de la cuenta tras confirmar la acción administrativa.
+                      consultarApi(`/admin/users/${toggle.id}/active`, 'PATCH', {
+                        active: !toggle.active,
+                      }),
                     'Estado de la cuenta actualizado',
                   )
                 )
+                  // Cierra o limpia toggle: null indica que ya no hay un elemento seleccionado para
+                  // ese diálogo o resultado.
                   setToggle(null);
               }}
             >
@@ -379,6 +531,9 @@ export function PanelAdministrador({ section }: { section: string }) {
     </>
   );
 }
+// Devuelve el icono decorativo que acompaña la explicación de la revisión administrativa.
 function ShieldText() {
+  // Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el
+  // estado y los datos calculados arriba.
   return <FileCheck2 size={22} />;
 }

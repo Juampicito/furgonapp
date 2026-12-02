@@ -10,8 +10,14 @@ import { Boton, EstadoVacio } from '@/componentes/controles/botones-formularios-
 import { consultarApi } from '@/conexion-con-servidor/cliente-api';
 import { formatearFecha } from '@/utilidades/formatos-y-colores';
 
+// Muestra los avisos internos ordenados y permite marcarlos leídos mediante el endpoint del
+// destinatario.
 export function MisNotificaciones() {
+  // Obtiene data (panel del servidor), run (guardar y recargar) y busy (operación en curso) del
+  // contexto compartido de esta pestaña.
   const { data, run, busy } = useDatosDeSesion();
+  // Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el
+  // estado y los datos calculados arriba.
   return (
     <>
       {!data.notifications.length ? (
@@ -37,7 +43,16 @@ export function MisNotificaciones() {
                     variant="secondary"
                     disabled={busy}
                     onClick={() =>
-                      run(() => consultarApi(`/notifications/${n.id}/read`, 'POST'), 'Notificación leída')
+                      // Marca el aviso como leído; el servidor comprueba que la cuenta sea
+                      // destinataria o ADMIN.
+                      run(
+                        () =>
+                          /* Marca el aviso como leído; el servidor comprueba que la cuenta sea destinataria o ADMIN. */ consultarApi(
+                            `/notifications/${n.id}/read`,
+                            'POST',
+                          ),
+                        'Notificación leída',
+                      )
                     }
                   >
                     Marcar leída

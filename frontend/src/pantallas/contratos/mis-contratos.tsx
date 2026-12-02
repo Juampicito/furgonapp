@@ -10,8 +10,14 @@ import { EtiquetaEstado, EstadoVacio } from '@/componentes/controles/botones-for
 
 import { formatearPesos, formatearFecha } from '@/utilidades/formatos-y-colores';
 
+// Muestra los contratos del panel y el asiento que reserva cada uno; esta pantalla no ejecuta
+// pagos.
 export function MisContratos() {
+  // Obtiene data (panel del servidor), run (guardar y recargar) y busy (operación en curso) del
+  // contexto compartido de esta pestaña.
   const { data } = useDatosDeSesion();
+  // Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el
+  // estado y los datos calculados arriba.
   return (
     <>
       <div className="section-title">
@@ -20,12 +26,14 @@ export function MisContratos() {
           <p>Un acuerdo claro, un cupo reservado.</p>
         </div>
       </div>
+      {/* Dibuja cada contrato visible para esta cuenta y el asiento que mantiene reservado. */}
       {!data.contracts.length ? (
         <EstadoVacio title="Tu próximo viaje está por comenzar">
           Al aceptar una oferta, el contrato aparecerá aquí.
         </EstadoVacio>
       ) : (
         <div className="contract-grid">
+          {/* Dibuja cada contrato visible para esta cuenta y el asiento que mantiene reservado. */}
           {data.contracts.map((c) => (
             <article className="panel contract-card" key={c.id}>
               <div className="row-between">

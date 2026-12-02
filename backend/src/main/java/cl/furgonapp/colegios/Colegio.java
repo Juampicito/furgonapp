@@ -7,14 +7,18 @@ import java.util.UUID;
 /**
  * MODELO PERSISTENTE: Colegio. @Table indica la tabla real; los UUID enlazan este registro con otros módulos.
  */
+// Esta clase representa un registro persistente gestionado por JPA.
 @Entity
+// Indica el nombre de la tabla existente; renombrar la clase Java no renombra esa tabla.
 @Table(name = "institution")
 public class Colegio extends EntidadConFechas {
 
+  // Define cómo se guarda y restringe este campo en la columna SQL.
   @Column(nullable = false, unique = true)
   /** UUID de la cuenta propietaria. */
   public UUID ownerId;
 
+  // Define cómo se guarda y restringe este campo en la columna SQL.
   @Column(nullable = false)
   /** Nombre del colegio. */
   public String name;
@@ -38,6 +42,7 @@ public class Colegio extends EntidadConFechas {
   /** Correo de la cuenta o contacto del colegio. */
   public String email;
 
+  // Define cómo se guarda y restringe este campo en la columna SQL.
   @Column(length = 2000)
   /** Descripción pública del colegio. */
   public String description;
@@ -45,10 +50,12 @@ public class Colegio extends EntidadConFechas {
   /** UUID del logo público. */
   public UUID logoId;
 
+  // Define cómo se guarda y restringe este campo en la columna SQL.
   @Column(nullable = false)
   /** Color principal de la experiencia institucional. */
   public String primaryColor = "#178A45";
 
+  // Define cómo se guarda y restringe este campo en la columna SQL.
   @Column(nullable = false)
   /** Color secundario institucional. */
   public String secondaryColor = "#FFFFFF";

@@ -22,30 +22,48 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * ESCENARIO FICTICIO PARA EXPONER. Solo perfil local con app.presentation.enabled=true; conserva el avance ya existente.
  */
+// Spring crea y administra una instancia de este componente.
 @Component
+// Carga este componente únicamente cuando está activo el perfil indicado.
 @org.springframework.context.annotation.Profile("local")
+// Activa este componente solo cuando la propiedad tiene el valor esperado.
 @ConditionalOnProperty(name = "app.presentation.enabled", havingValue = "true")
 public class DatosParaPresentacion implements CommandLineRunner {
 
+  // acceso a las consultas de todos los módulos de la base de datos
   private final Repositorios r;
+  // codificador BCrypt para guardar y comprobar contraseñas
   private final PasswordEncoder passwords;
 
-  public DatosParaPresentacion(Repositorios r, PasswordEncoder p) {
+  // Constructor de DatosParaPresentacion: Spring le entrega las dependencias que se conservan para
+  // atender las operaciones de esta clase.
+  public DatosParaPresentacion(
+    /* acceso a las consultas de todos los módulos de la base de datos */ Repositorios r,
+    /* codificador BCrypt para guardar y comprobar contraseñas */ PasswordEncoder p
+  ) {
+    // Guarda en r el argumento recibido por el constructor; los métodos de esta clase podrán
+    // reutilizarlo sin crear otra instancia.
     this.r = r;
+    // Guarda en passwords el argumento recibido por el constructor; los métodos de esta clase
+    // podrán reutilizarlo sin crear otra instancia.
     passwords = p;
   }
 
+  // Se ejecuta solo en la presentación local habilitada y conserva el escenario que ya exista en la
+  // base.
   @Override
+  // Ejecuta el método dentro de una transacción; los errores no comprobados revierten los cambios
+  // pendientes.
   @Transactional
-  public void run(String... args) {
-    var handles = List.of(
-      "administrador",
-      "apoderadoprofe",
-      "furgonistaprofe",
-      "colegioprueba"
-    );
+  public void run(/* argumentos que entrega Java al iniciar la aplicación */ String... args) {
+    var handles = List.of("administrador", "apoderadoprofe", "furgonistaprofe", "colegioprueba");
+    // Consulta el repositorio con los filtros indicados y conserva el resultado para las
+    // comprobaciones siguientes.
     long existing = handles
+      // Abre un recorrido declarativo de la colección; las operaciones posteriores describen qué
+      // filtrar o transformar.
       .stream()
+      // Conserva solo los elementos para los que la condición devuelve true.
       .filter(h ->
         r
           .users()
@@ -55,25 +73,18 @@ public class DatosParaPresentacion implements CommandLineRunner {
       .count();
     // Never overwrite passwords, approvals or presentation progress on restart.
     if (existing == handles.size()) return;
+    // Detiene esta operación si se cumple la condición: Existen cuentas de presentación
+    // incompletas. No se modificó ninguna cuenta.
     if (existing != 0) throw new IllegalStateException(
       "Existen cuentas de presentación incompletas. No se modificó ninguna cuenta."
     );
     user("administrador", "Administrador", "Presentación", Rol.ADMIN);
-    var guardian = user(
-      "apoderadoprofe",
-      "Familia",
-      "Presentación",
-      Rol.APODERADO
-    );
+    var guardian = user("apoderadoprofe", "Familia", "Presentación", Rol.APODERADO);
+    // Asigna dirección escrita al objeto guardian; la línea de la derecha indica de qué registro se
+    // obtiene.
     guardian.address = "Avenida Macul, Macul";
     var owner = user("colegioprueba", "Colegio", "Los Aromos", Rol.COLEGIO);
-    var institution = school(
-      owner,
-      "Colegio Los Aromos · Presentación",
-      "Macul",
-      "#178A45",
-      "LA"
-    );
+    var institution = school(owner, "Colegio Los Aromos · Presentación", "Macul", "#178A45", "LA");
     driver(
       "furgonistaprofe",
       "Carlos",
@@ -86,29 +97,76 @@ public class DatosParaPresentacion implements CommandLineRunner {
       List.of("Macul", "Ñuñoa", "La Florida", "Peñalolén"),
       List.of(institution)
     );
+    // Construye ColegioGuardado en memoria. Todavía no se ha insertado en la base: eso ocurre al
+    // llamar save o saveAndFlush.
     var saved = new ColegioGuardado();
+    // Asigna UUID de la cuenta del apoderado al objeto saved; la línea de la derecha indica de qué
+    // registro se obtiene.
     saved.guardianId = guardian.id;
+    // Asigna UUID del colegio al objeto saved; la línea de la derecha indica de qué registro se
+    // obtiene.
     saved.institutionId = institution.id;
+    // Entrega el modelo al repositorio para persistirlo. Los cambios se confirman al finalizar
+    // correctamente la transacción.
     r.savedInstitutions().save(saved);
   }
 
-  private Usuario user(String email, String first, String last, Rol role) {
+  // Prepara la cuenta ficticia del escenario, con su rol y contraseña BCrypt; estos datos se usan
+  // solo para pruebas o presentación.
+  private Usuario user(
+    /* correo electrónico */ String email,
+    String first,
+    String last,
+    /* rol de acceso */ Rol role
+  ) {
+    // Construye Usuario en memoria. Todavía no se ha insertado en la base: eso ocurre al llamar
+    // save o saveAndFlush.
     var u = new Usuario();
+    // Asigna correo electrónico al objeto u; la línea de la derecha indica de qué registro se
+    // obtiene.
     u.email = email + "@presentacion.local";
+    // Asigna nombres del usuario al objeto u; la línea de la derecha indica de qué registro se
+    // obtiene.
     u.firstName = first;
+    // Asigna apellidos del usuario al objeto u; la línea de la derecha indica de qué registro se
+    // obtiene.
     u.lastName = last;
+    // Asigna rol de acceso al objeto u; la línea de la derecha indica de qué registro se obtiene.
     u.role = role;
+    // Asigna RUT declarado al objeto u; la línea de la derecha indica de qué registro se obtiene.
     u.rut = "12.345.678-5";
+    // Asigna teléfono de contacto al objeto u; la línea de la derecha indica de qué registro se
+    // obtiene.
     u.phone = "+56 9 1234 5678";
+    // Asigna dirección escrita al objeto u; la línea de la derecha indica de qué registro se
+    // obtiene.
     u.address = "Avenida Macul, Macul · Datos de presentación";
+    // Guarda el resultado BCrypt de la contraseña; el texto original no se asigna al modelo
+    // persistente.
     u.passwordHash = passwords.encode(email);
+    // Guarda el objeto mediante su repositorio y devuelve el resultado para la respuesta de la
+    // operación.
     return r.users().save(u);
   }
 
-  private UUID svg(UUID owner, String body, String background) {
+  // Crea una ilustración SVG ficticia para el escenario de demostración; se guarda como imagen
+  // pública.
+  private UUID svg(
+    /* UUID del propietario esperado */ UUID owner,
+    /* cuerpo de la solicitud con los campos del formulario */ String body,
+    String background
+  ) {
+    // Construye ImagenPublica en memoria. Todavía no se ha insertado en la base: eso ocurre al
+    // llamar save o saveAndFlush.
     var m = new ImagenPublica();
+    // Asigna UUID de la cuenta propietaria al objeto m; la línea de la derecha indica de qué
+    // registro se obtiene.
     m.ownerId = owner;
+    // Asigna tipo MIME del contenido al objeto m; la línea de la derecha indica de qué registro se
+    // obtiene.
     m.contentType = "image/svg+xml";
+    // Asigna bytes reales del archivo al objeto m; la línea de la derecha indica de qué registro se
+    // obtiene.
     m.content = (
       "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'><rect width='400' height='300' rx='24' fill='" +
       background +
@@ -116,28 +174,55 @@ public class DatosParaPresentacion implements CommandLineRunner {
       body +
       "</svg>"
     ).getBytes(StandardCharsets.UTF_8);
+    // Guarda el objeto mediante su repositorio y devuelve el resultado para la respuesta de la
+    // operación.
     return r.media().save(m).id;
   }
 
+  // Construye el colegio ficticio del escenario con su propietario, datos y colores.
   private Colegio school(
+    // cuenta de usuario sobre la que se está operando
     Usuario owner,
+    // nombre del establecimiento
     String name,
+    // comuna
     String commune,
+    // color del furgón
     String color,
     String letters
   ) {
+    // Construye Colegio en memoria. Todavía no se ha insertado en la base: eso ocurre al llamar
+    // save o saveAndFlush.
     var i = new Colegio();
+    // Asigna UUID de la cuenta propietaria al objeto i; la línea de la derecha indica de qué
+    // registro se obtiene.
     i.ownerId = owner.id;
+    // Asigna nombre del establecimiento al objeto i; la línea de la derecha indica de qué registro
+    // se obtiene.
     i.name = name;
+    // Asigna comuna al objeto i; la línea de la derecha indica de qué registro se obtiene.
     i.commune = commune;
+    // Asigna dirección escrita al objeto i; la línea de la derecha indica de qué registro se
+    // obtiene.
     i.address = "Avenida Macul, Macul · Institución ficticia";
+    // Asigna región al objeto i; la línea de la derecha indica de qué registro se obtiene.
     i.region = "Región Metropolitana";
+    // Asigna RBD del colegio al objeto i; la línea de la derecha indica de qué registro se obtiene.
     i.rbd = "12345";
+    // Asigna correo electrónico al objeto i; la línea de la derecha indica de qué registro se
+    // obtiene.
     i.email = owner.email;
+    // Asigna teléfono de contacto al objeto i; la línea de la derecha indica de qué registro se
+    // obtiene.
     i.phone = owner.phone;
-    i.description =
-      "Una comunidad que acompaña a cada familia, dentro y fuera del colegio.";
+    // Asigna descripción pública del colegio al objeto i; la línea de la derecha indica de qué
+    // registro se obtiene.
+    i.description = "Una comunidad que acompaña a cada familia, dentro y fuera del colegio.";
+    // Asigna color principal institucional al objeto i; la línea de la derecha indica de qué
+    // registro se obtiene.
     i.primaryColor = color;
+    // Asigna UUID del logo público al objeto i; la línea de la derecha indica de qué registro se
+    // obtiene.
     i.logoId = svg(
       owner.id,
       "<path d='M200 48l78 30v75c0 50-78 90-78 90s-78-40-78-90V78z' fill='white'/><text x='200' y='155' text-anchor='middle' font-family='Arial' font-size='45' font-weight='bold' fill='" +
@@ -147,75 +232,153 @@ public class DatosParaPresentacion implements CommandLineRunner {
         "</text>",
       color
     );
+    // Guarda el objeto mediante su repositorio y devuelve el resultado para la respuesta de la
+    // operación.
     return r.institutions().save(i);
   }
 
+  // Prepara un perfil furgonista ficticio con vehículo, documentos y cobertura para los ensayos.
   private PerfilFurgonista driver(
+    // correo electrónico
     String email,
     String first,
     String last,
+    // marca del vehículo
     String brand,
+    // modelo del vehículo
     String model,
+    // capacidad total de asientos
     int capacity,
+    // patente del vehículo
     String plate,
+    // estado actual del registro
     EstadoPerfil status,
+    // comunas atendidas cuando no hay territorio dibujado
     List<String> communes,
     List<Colegio> institutions
   ) {
     var u = user(email, first, last, Rol.FURGONISTA);
+    // Construye PerfilFurgonista en memoria. Todavía no se ha insertado en la base: eso ocurre al
+    // llamar save o saveAndFlush.
     var d = new PerfilFurgonista();
+    // Asigna UUID de la cuenta de usuario al objeto d; la línea de la derecha indica de qué
+    // registro se obtiene.
     d.userId = u.id;
+    // Cambia el estado a status. En un modelo gestionado, JPA detecta esta asignación al confirmar
+    // la transacción.
     d.status = status;
+    // Asigna presentación escrita del servicio al objeto d; la línea de la derecha indica de qué
+    // registro se obtiene.
     d.bio =
       "Transporte escolar cercano y responsable. Coordinación directa con las familias, servicio de ida y regreso y atención personalizada.";
+    // Asigna UUID de una foto pública al objeto d; la línea de la derecha indica de qué registro se
+    // obtiene.
     d.photoId = svg(
       u.id,
       "<circle cx='200' cy='118' r='56' fill='#D9A783'/><path d='M144 109c0-82 113-82 113 0l-27-27-58 9z' fill='#344239'/><path d='M95 300v-52c0-100 210-100 210 0v52z' fill='#285C4A'/><circle cx='181' cy='118' r='4' fill='#344239'/><circle cx='218' cy='118' r='4' fill='#344239'/><path d='M183 144q17 13 34 0' fill='none' stroke='#8A4C34' stroke-width='4'/>",
       "#E9EDE4"
     );
+    // Entrega el modelo al repositorio para persistirlo. Los cambios se confirman al finalizar
+    // correctamente la transacción.
     r.drivers().save(d);
+    // Construye Vehiculo en memoria. Todavía no se ha insertado en la base: eso ocurre al llamar
+    // save o saveAndFlush.
     var v = new Vehiculo();
+    // Asigna UUID del perfil furgonista, distinto del UUID de su cuenta al objeto v; la línea de la
+    // derecha indica de qué registro se obtiene.
     v.driverId = d.id;
+    // Asigna patente del vehículo al objeto v; la línea de la derecha indica de qué registro se
+    // obtiene.
     v.plate = plate;
+    // Asigna marca del vehículo al objeto v; la línea de la derecha indica de qué registro se
+    // obtiene.
     v.brand = brand;
+    // Asigna modelo del vehículo al objeto v; la línea de la derecha indica de qué registro se
+    // obtiene.
     v.model = model;
+    // Asigna color del furgón al objeto v; la línea de la derecha indica de qué registro se
+    // obtiene.
     v.color = "Blanco";
+    // Asigna año de fabricación al objeto v; la línea de la derecha indica de qué registro se
+    // obtiene.
     v.manufactureYear = 2022;
+    // Asigna capacidad total de asientos al objeto v; la línea de la derecha indica de qué registro
+    // se obtiene.
     v.capacity = capacity;
+    // Asigna UUID de una foto pública al objeto v; la línea de la derecha indica de qué registro se
+    // obtiene.
     v.photoId = svg(
       u.id,
       "<ellipse cx='203' cy='240' rx='160' ry='13' fill='#D5DDD3'/><path d='M42 198V95q0-20 24-20h217l65 82v41z' fill='#FFF' stroke='#82988B' stroke-width='3'/><path d='M68 92h65v62H68zm78 0h65v62h-65zm78 0h47l45 62h-92z' fill='#A7C9C2'/><path d='M42 165h304v24H42z' fill='#F5BA42'/><circle cx='103' cy='208' r='28' fill='#2B3D35'/><circle cx='103' cy='208' r='12' fill='#CBD5CC'/><circle cx='287' cy='208' r='28' fill='#2B3D35'/><circle cx='287' cy='208' r='12' fill='#CBD5CC'/><text x='177' y='184' text-anchor='middle' font-family='Arial' font-size='15' font-weight='bold' fill='#3B3E2B'>ESCOLAR</text>",
       "#EEF2E9"
     );
+    // Entrega el modelo al repositorio para persistirlo. Los cambios se confirman al finalizar
+    // correctamente la transacción.
     r.vehicles().save(v);
+    // Quita comunas repetidas con LinkedHashSet y recorre la selección conservando su orden.
     for (var commune : communes) {
+      // Construye CoberturaPorComuna en memoria. Todavía no se ha insertado en la base: eso ocurre
+      // al llamar save o saveAndFlush.
       var c = new CoberturaPorComuna();
+      // Asigna UUID del perfil furgonista, distinto del UUID de su cuenta al objeto c; la línea de
+      // la derecha indica de qué registro se obtiene.
       c.driverId = d.id;
+      // Asigna comuna al objeto c; la línea de la derecha indica de qué registro se obtiene.
       c.commune = commune;
+      // Asigna región al objeto c; la línea de la derecha indica de qué registro se obtiene.
       c.region = "Región Metropolitana";
+      // Entrega el modelo al repositorio para persistirlo. Los cambios se confirman al finalizar
+      // correctamente la transacción.
       r.coverage().save(c);
     }
+    // Procesa cada elemento de esta colección para aplicar la validación o construir el escenario
+    // correspondiente.
     for (var i : institutions) {
+      // Construye ColegioAtendido en memoria. Todavía no se ha insertado en la base: eso ocurre al
+      // llamar save o saveAndFlush.
       var x = new ColegioAtendido();
+      // Asigna UUID del perfil furgonista, distinto del UUID de su cuenta al objeto x; la línea de
+      // la derecha indica de qué registro se obtiene.
       x.driverId = d.id;
+      // Asigna UUID del colegio al objeto x; la línea de la derecha indica de qué registro se
+      // obtiene.
       x.institutionId = i.id;
+      // Entrega el modelo al repositorio para persistirlo. Los cambios se confirman al finalizar
+      // correctamente la transacción.
       r.driverInstitutions().save(x);
     }
+    // Procesa cada elemento de esta colección para aplicar la validación o construir el escenario
+    // correspondiente.
     for (var t : TipoDocumento.values()) {
+      // Construye DocumentoFurgonista en memoria. Todavía no se ha insertado en la base: eso ocurre
+      // al llamar save o saveAndFlush.
       var doc = new DocumentoFurgonista();
+      // Asigna UUID del perfil furgonista, distinto del UUID de su cuenta al objeto doc; la línea
+      // de la derecha indica de qué registro se obtiene.
       doc.driverId = d.id;
+      // Asigna tipo de requisito documental al objeto doc; la línea de la derecha indica de qué
+      // registro se obtiene.
       doc.type = t;
+      // Cambia el estado a status == EstadoPerfil.APROBADO ? EstadoDocumento.APROBADO :
+      // EstadoDocumento.PENDIENTE. En un modelo gestionado, JPA detecta esta asignación al
+      // confirmar la transacción.
       doc.status =
-        status == EstadoPerfil.APROBADO
-          ? EstadoDocumento.APROBADO
-          : EstadoDocumento.PENDIENTE;
+        status == EstadoPerfil.APROBADO ? EstadoDocumento.APROBADO : EstadoDocumento.PENDIENTE;
+      // Limpia o acorta el nombre de descarga para quitar caracteres inseguros y respetar el límite
+      // de almacenamiento.
       doc.filename = t.name().toLowerCase() + "-presentacion.txt";
+      // Asigna tipo MIME del contenido al objeto doc; la línea de la derecha indica de qué registro
+      // se obtiene.
       doc.contentType = "text/plain";
+      // Asigna bytes reales del archivo al objeto doc; la línea de la derecha indica de qué
+      // registro se obtiene.
       doc.content = (
         "DOCUMENTO DE PRESENTACION FURGONAPP — " +
         t +
         " — Sin validez oficial"
       ).getBytes(StandardCharsets.UTF_8);
+      // Entrega el modelo al repositorio para persistirlo. Los cambios se confirman al finalizar
+      // correctamente la transacción.
       r.documents().save(doc);
     }
     return d;

@@ -5,7 +5,25 @@
  */
 import { useState } from 'react';
 import Link from 'next/link';
-import { BusFront, LayoutDashboard, Users, GraduationCap, FileCheck2, MessageSquare, Bell, MapPin, LogOut, ChevronDown, Menu, X, RefreshCw, ShieldCheck, UserRound, ArrowUpRight, Armchair } from 'lucide-react';
+import {
+  BusFront,
+  LayoutDashboard,
+  Users,
+  GraduationCap,
+  FileCheck2,
+  MessageSquare,
+  Bell,
+  MapPin,
+  LogOut,
+  ChevronDown,
+  Menu,
+  X,
+  RefreshCw,
+  ShieldCheck,
+  UserRound,
+  ArrowUpRight,
+  Armchair,
+} from 'lucide-react';
 import { useDatosDeSesion } from '@/componentes/sesion/datos-de-mi-sesion';
 import { Avatar, EstadoVacio } from '@/componentes/controles/botones-formularios-y-modales';
 import { cerrarSesion, rutaPorRol } from '@/conexion-con-servidor/cliente-api';
@@ -63,41 +81,121 @@ const roleNames: Record<Role, string> = {
   APODERADO: 'Apoderado',
   COLEGIO: 'Colegio',
 };
+// Combina el menú permitido para cada rol con la sección de pantalla elegida. Los permisos
+// definitivos se vuelven a comprobar en el servidor.
 export function MenuYPanelPrincipal({ section }: { section: string }) {
+  // Obtiene data (panel del servidor), run (guardar y recargar) y busy (operación en curso) del
+  // contexto compartido de esta pestaña.
   const { data, run, busy } = useDatosDeSesion();
+  // menu guarda si el menú lateral móvil está abierto; setMenu lo cambia y hace que React vuelva a
+  // mostrar el componente con ese valor.
   const [menu, setMenu] = useState(false);
+  // Lee el rol que devolvió el servidor; no lo obtiene de un campo editable de la pantalla.
   const role = data.user.role;
+  // Construye la ruta base del panel usando el rol autenticado, para enlazar sus distintas
+  // secciones.
   const root = `/${rutaPorRol[role]}`;
+  // Cuenta avisos que todavía tienen read=false para mostrar la insignia del menú.
   const unread = data.notifications.filter((n) => !n.read).length;
+  // Busca la entrada del menú que coincide con section; si no existe, se mostrará una sección
+  // desconocida.
   const active = nav[role].find((item) => item[0] === section);
   const title =
     section === 'notificaciones' ? 'Notificaciones' : (active?.[1] ?? 'Página no encontrada');
   // Este es el cruce entre el clic en el menú y el archivo de pantalla que se abre.
+  // Selecciona el componente que se mostrará según section y el rol de la cuenta; un elemento del
+  // menú termina entrando en esta función.
   const content = () => {
-    if (section === 'notificaciones') return <MisNotificaciones />;
+    // Selecciona la pantalla que corresponde a esta sección y rol; los demás casos continúan con
+    // las alternativas siguientes.
+    if (section === 'notificaciones')
+      /* Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el estado y los datos calculados arriba. */ return (
+        <MisNotificaciones />
+      );
     if (!active)
+      // Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el
+      // estado y los datos calculados arriba.
       return (
         <EstadoVacio title="Esta sección no existe">
           <Link href={root}>Volver al inicio</Link>
         </EstadoVacio>
       );
-    if (role === 'ADMIN') return <PanelAdministrador section={section} />;
-    if (section === 'cotizaciones') return <MisCotizaciones />;
-    if (section === 'contratos') return <MisContratos />;
+    // Selecciona la pantalla que corresponde a esta sección y rol; los demás casos continúan con
+    // las alternativas siguientes.
+    if (role === 'ADMIN')
+      /* Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el estado y los datos calculados arriba. */ return (
+        <PanelAdministrador section={section} />
+      );
+    // Selecciona la pantalla que corresponde a esta sección y rol; los demás casos continúan con
+    // las alternativas siguientes.
+    if (section === 'cotizaciones')
+      /* Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el estado y los datos calculados arriba. */ return (
+        <MisCotizaciones />
+      );
+    // Selecciona la pantalla que corresponde a esta sección y rol; los demás casos continúan con
+    // las alternativas siguientes.
+    if (section === 'contratos')
+      /* Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el estado y los datos calculados arriba. */ return (
+        <MisContratos />
+      );
+    // Selecciona la pantalla que corresponde a esta sección y rol; los demás casos continúan con
+    // las alternativas siguientes.
     if (role === 'FURGONISTA') {
-      if (section === 'inicio') return <InicioFurgonista />;
-      if (section === 'perfil') return <CompletarPerfilFurgonista />;
-      if (section === 'documentos') return <MisDocumentos />;
-      if (section === 'cobertura') return <MiCobertura />;
+      // Selecciona la pantalla que corresponde a esta sección y rol; los demás casos continúan con
+      // las alternativas siguientes.
+      if (section === 'inicio')
+        /* Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el estado y los datos calculados arriba. */ return (
+          <InicioFurgonista />
+        );
+      // Selecciona la pantalla que corresponde a esta sección y rol; los demás casos continúan con
+      // las alternativas siguientes.
+      if (section === 'perfil')
+        /* Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el estado y los datos calculados arriba. */ return (
+          <CompletarPerfilFurgonista />
+        );
+      // Selecciona la pantalla que corresponde a esta sección y rol; los demás casos continúan con
+      // las alternativas siguientes.
+      if (section === 'documentos')
+        /* Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el estado y los datos calculados arriba. */ return (
+          <MisDocumentos />
+        );
+      // Selecciona la pantalla que corresponde a esta sección y rol; los demás casos continúan con
+      // las alternativas siguientes.
+      if (section === 'cobertura')
+        /* Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el estado y los datos calculados arriba. */ return (
+          <MiCobertura />
+        );
     }
-    if (section === 'perfil') return <MisDatosPersonales />;
-    if (role === 'COLEGIO') return <MiColegio />;
+    // Selecciona la pantalla que corresponde a esta sección y rol; los demás casos continúan con
+    // las alternativas siguientes.
+    if (section === 'perfil')
+      /* Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el estado y los datos calculados arriba. */ return (
+        <MisDatosPersonales />
+      );
+    // Selecciona la pantalla que corresponde a esta sección y rol; los demás casos continúan con
+    // las alternativas siguientes.
+    if (role === 'COLEGIO')
+      /* Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el estado y los datos calculados arriba. */ return (
+        <MiColegio />
+      );
+    // Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el
+    // estado y los datos calculados arriba.
     return <MisColegios />;
   };
+  // Devuelve el árbol de componentes que React mostrará. Las expresiones entre llaves usan el
+  // estado y los datos calculados arriba.
   return (
     <div className="app-shell">
       {menu && (
-        <button className="sidebar-scrim" aria-label="Cerrar menú" onClick={() => setMenu(false)} />
+        <button
+          className="sidebar-scrim"
+          aria-label="Cerrar menú"
+          onClick={() =>
+            /* Actualiza si el menú lateral móvil está abierto y React vuelve a mostrar el componente con el nuevo valor. */ setMenu(
+              false,
+            )
+          }
+        />
       )}
       <aside className={`sidebar ${menu ? 'open' : ''}`}>
         <Link href={root} className="brand">
@@ -116,10 +214,15 @@ export function MenuYPanelPrincipal({ section }: { section: string }) {
         </div>
         <span className="nav-caption">MI ESPACIO</span>
         <nav>
+          {/* Renderiza esta parte solo para las secciones del menú que cumplen la condición. */}
           {nav[role].map(([path, label, Icon]) => (
             <Link
               key={path}
-              onClick={() => setMenu(false)}
+              onClick={() =>
+                /* Actualiza si el menú lateral móvil está abierto y React vuelve a mostrar el componente con el nuevo valor. */ setMenu(
+                  false,
+                )
+              }
               className={section === path ? 'active' : ''}
               href={`${root}${path === 'inicio' ? '' : `/${path}`}`}
             >
@@ -134,7 +237,11 @@ export function MenuYPanelPrincipal({ section }: { section: string }) {
           <Link
             className={section === 'notificaciones' ? 'active' : ''}
             href={`${root}/notificaciones`}
-            onClick={() => setMenu(false)}
+            onClick={() =>
+              /* Actualiza si el menú lateral móvil está abierto y React vuelve a mostrar el componente con el nuevo valor. */ setMenu(
+                false,
+              )
+            }
           >
             <Bell size={19} />
             Notificaciones{unread > 0 && <span className="nav-number">{unread}</span>}
@@ -167,7 +274,11 @@ export function MenuYPanelPrincipal({ section }: { section: string }) {
           <div>
             <button
               className="icon-button mobile-menu"
-              onClick={() => setMenu(!menu)}
+              onClick={() =>
+                /* Actualiza si el menú lateral móvil está abierto y React vuelve a mostrar el componente con el nuevo valor. */ setMenu(
+                  !menu,
+                )
+              }
               aria-label="Abrir menú"
             >
               {menu ? <X size={21} /> : <Menu size={21} />}
@@ -184,7 +295,12 @@ export function MenuYPanelPrincipal({ section }: { section: string }) {
               className="icon-button"
               aria-label="Actualizar panel"
               disabled={busy}
-              onClick={() => run(async () => {}, 'Panel actualizado')}
+              onClick={() =>
+                /* Ejecuta esta acción al pulsar el control; sus argumentos indican el registro seleccionado. */ run(
+                  async () => /* Operación que run ejecutará antes de recargar el panel y mostrar el resultado. */ {},
+                  'Panel actualizado',
+                )
+              }
             >
               <RefreshCw size={18} />
             </button>
@@ -206,6 +322,7 @@ export function MenuYPanelPrincipal({ section }: { section: string }) {
                 {role === 'ADMIN' ? 'EL PULSO DE TU COMUNIDAD' : 'QUÉ BUENO TENERTE POR AQUÍ'}
               </span>
               <h1>
+                {/* Renderiza esta parte solo para las secciones del menú que cumplen la condición. */}
                 {section === 'inicio'
                   ? role === 'COLEGIO'
                     ? 'Tu institución, más conectada'
@@ -213,6 +330,7 @@ export function MenuYPanelPrincipal({ section }: { section: string }) {
                   : title}
               </h1>
               <p>
+                {/* Renderiza esta parte solo para las secciones del menú que cumplen la condición. */}
                 {section === 'inicio'
                   ? 'Todo listo para seguir acompañando cada viaje.'
                   : 'Organiza tu día con toda la información a mano.'}
