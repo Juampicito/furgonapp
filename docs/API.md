@@ -24,7 +24,7 @@ Prefijo: `/api`. Autenticación: `Authorization: Bearer <JWT>`. Los cuerpos JSON
 | `POST /guardians/me/institutions/{id}` | APODERADO / ADMIN | Guarda institución sin duplicarla |
 | `DELETE /guardians/me/institutions/{id}` | APODERADO / ADMIN | Quita institución guardada |
 | `GET /search/drivers?institutionId=...&commune=...` | APODERADO / ADMIN | Aprobados, activos, con cupos y cobertura compatible |
-| `GET /pricing/estimate?institutionId=...&commune=...` | Autenticado | Estimación simulada desde PricingService |
+| `GET /pricing/estimate?institutionId=...&commune=...` | Autenticado | Estimación simulada desde ServicioTarifas |
 | `POST /quotes` | APODERADO / ADMIN | Crea solicitud |
 | `POST /quotes/{id}/review` | Furgonista involucrado / ADMIN | SOLICITADA → EN_REVISION |
 | `POST /quotes/{id}/offer` | Furgonista involucrado / ADMIN | `{ "monthlyPrice": 78000 }`; verifica margen |

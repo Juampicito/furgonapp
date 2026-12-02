@@ -1,0 +1,54 @@
+/* Buscador de direcciones y mapa del punto de recogida. */
+.pickup-search {
+  display: grid;
+  gap: 14px;
+}
+.pickup-search gmp-place-autocomplete {
+  width: 100%;
+  color-scheme: light;
+}
+.pickup-map {
+  height: 340px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #eef3ef;
+}
+.map-placeholder {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 28px;
+  color: var(--muted);
+  gap: 12px;
+}
+.pickup-confirmed {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #eef6ef;
+  overflow-wrap: anywhere;
+}
+.pickup-confirmed p {
+  margin: 6px 0;
+}
+.pickup-confirmed a {
+  text-decoration: underline;
+}
+.pickup-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+@media (max-width: 600px) {
+  .pickup-map {
+    height: 280px;
+  }
+  .pickup-actions .button {
+    width: 100%;
+  }
+}

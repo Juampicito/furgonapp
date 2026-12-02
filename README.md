@@ -1,5 +1,16 @@
 # FurgonApp
 
+## Abrir el código por lo que quieres cambiar
+
+Abre **[ABRIR-PROYECTO.code-workspace](ABRIR-PROYECTO.code-workspace)** en VS Code: el explorador muestra primero pantallas, servidor, mapas, conexión y estilos. Dentro de cada carpeta los nombres describen la tarea.
+
+- Botones y formularios: `frontend/src/pantallas/` → rol del usuario → tarea.
+- Reglas y funciones: `backend/src/main/java/cl/furgonapp/` → tema → `Servicio...java`.
+- URLs que recibe el servidor: `Controlador...java`; consultas a la base: `Repositorio...java`.
+- Para iniciar: `./INICIAR-FURGONAPP.ps1`; para exponer con datos ficticios: `./INICIAR-FURGONAPP.ps1 -Presentacion`.
+
+Los archivos propios tienen comentarios en español junto a la función y sus validaciones. Las carpetas técnicas `src/main/java`, `resources`, `src/app` y los nombres `page.tsx`, `layout.tsx`, `route.ts`, `application*.yml` y `V*.sql` conservan las convenciones de Java, Spring, Next.js y Flyway. Los campos JSON y rutas HTTP siguen coincidiendo entre la interfaz y la API.
+
 ## Portafolio académico
 
 La documentación CAPSTONE se organiza en [fases, evidencias y control de entregables](CAPSTONE/README.md). Incluye las tres fases, doce Word completados sobre plantillas oficiales y evidencias técnicas complementarias. Las presentaciones y el informe final 2.6 están pendientes de sus formatos oficiales. Los pendientes de plantillas y revisión personal están identificados; no es una entrega académica validada.
@@ -47,7 +58,7 @@ Copia .env.example a .env, configura una contraseña de base de datos y un JWT_S
 ## Pruebas
 
 - Backend: mvn clean verify dentro de backend (incluye prueba del flujo con las cuentas de presentación).
-- API HTTP: node scripts/test-api.mjs desde esta carpeta; usa una base en memoria en el puerto 8081.
+- API HTTP: node scripts/probar-api.mjs desde esta carpeta; usa una base en memoria en el puerto 8081.
 - Navegador: arranca el backend con el perfil test y puerto 8081, el frontend en 3000, y ejecuta npm run test:e2e dentro de frontend (12 pruebas). Las llamadas API de estas pruebas se redirigen a 8081 para no modificar la base del usuario. El perfil test es exclusivamente para pruebas y contiene fixtures conocidos.
 
 ## Alcance pendiente

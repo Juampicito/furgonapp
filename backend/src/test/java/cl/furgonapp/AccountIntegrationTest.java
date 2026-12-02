@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-import cl.furgonapp.drivers.ProfileStatus;
-import cl.furgonapp.shared.Repositories;
+import cl.furgonapp.furgonistas.EstadoPerfil;
+import cl.furgonapp.compartido.Repositorios;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.*;
 import org.junit.jupiter.api.Test;
@@ -36,7 +36,7 @@ class AccountIntegrationTest {
   ObjectMapper json;
 
   @Autowired
-  Repositories r;
+  Repositorios r;
 
   @Autowired
   PasswordEncoder passwords;
@@ -109,7 +109,7 @@ class AccountIntegrationTest {
       .drivers()
       .findByUserId(UUID.fromString(response.at("/user/id").asText()))
       .orElseThrow();
-    assertThat(driver.status).isEqualTo(ProfileStatus.INCOMPLETO);
+    assertThat(driver.status).isEqualTo(EstadoPerfil.INCOMPLETO);
     assertThat(r.vehicles().findByDriverId(driver.id)).isEmpty();
     assertThat(r.documents().findByDriverId(driver.id)).isEmpty();
     mvc

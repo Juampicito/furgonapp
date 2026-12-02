@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-import cl.furgonapp.shared.Repositories;
+import cl.furgonapp.compartido.Repositorios;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.*;
 import org.junit.jupiter.api.Test;
@@ -26,7 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class InstitutionLocationIntegrationTest {
   @Autowired MockMvc mvc;
   @Autowired ObjectMapper json;
-  @Autowired Repositories r;
+  @Autowired Repositorios r;
 
   String register(String name, String role) throws Exception {
     var response = mvc.perform(post("/api/auth/register").contentType("application/json")

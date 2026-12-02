@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-import cl.furgonapp.documents.DocumentStatus;
-import cl.furgonapp.drivers.ProfileStatus;
-import cl.furgonapp.shared.*;
+import cl.furgonapp.documentos.EstadoDocumento;
+import cl.furgonapp.furgonistas.EstadoPerfil;
+import cl.furgonapp.compartido.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -37,10 +37,10 @@ class PresentationIntegrationTest {
   ObjectMapper json;
 
   @Autowired
-  Repositories r;
+  Repositorios r;
 
   @Autowired
-  PresentationData seed;
+  DatosParaPresentacion seed;
 
   String login(String handle) throws Exception {
     var response = mvc
@@ -76,10 +76,10 @@ class PresentationIntegrationTest {
     var driver = r.drivers().findAll().get(0);
     var institution = r.institutions().findAll().get(0);
     var vehicle = r.vehicles().findByDriverId(driver.id).orElseThrow();
-    assertThat(driver.status).isEqualTo(ProfileStatus.APROBADO);
+    assertThat(driver.status).isEqualTo(EstadoPerfil.APROBADO);
     assertThat(r.documents().findByDriverId(driver.id))
       .hasSize(5)
-      .allMatch(d -> d.status == DocumentStatus.APROBADO);
+      .allMatch(d -> d.status == EstadoDocumento.APROBADO);
     assertThat(vehicle.capacity).isEqualTo(16);
     assertThat(r.savedInstitutions().count()).isEqualTo(1);
     assertThat(r.contracts().count()).isZero();

@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-import cl.furgonapp.contracts.ContractStatus;
-import cl.furgonapp.documents.DocumentType;
-import cl.furgonapp.shared.Repositories;
-import cl.furgonapp.users.Role;
+import cl.furgonapp.contratos.EstadoContrato;
+import cl.furgonapp.documentos.TipoDocumento;
+import cl.furgonapp.compartido.Repositorios;
+import cl.furgonapp.usuarios.Rol;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.*;
@@ -34,9 +34,9 @@ class WorkflowIntegrationTest {
   ObjectMapper json;
 
   @Autowired
-  Repositories r;
+  Repositorios r;
 
-  String token(Role role) throws Exception {
+  String token(Rol role) throws Exception {
     return login(
       switch (role) {
         case ADMIN -> "admin@furgonapp.demo";
@@ -178,17 +178,17 @@ class WorkflowIntegrationTest {
   @Transactional
   void fullWorkflowReservesExactlyOneSeatAndNotifiesBothParties()
     throws Exception {
-    String guardian = token(Role.APODERADO),
-      driver = token(Role.FURGONISTA);
+    String guardian = token(Rol.APODERADO),
+      driver = token(Rol.FURGONISTA);
     var vehicle = r.vehicles().findByDriverId(driver()).orElseThrow();
     long before = r
       .contracts()
-      .countByVehicleIdAndStatus(vehicle.id, ContractStatus.ACTIVO);
+      .countByVehicleIdAndStatus(vehicle.id, EstadoContrato.ACTIVO);
     UUID q = quote(guardian);
     offer(q, driver, 78000, 200);
     assertThat(accept(q, guardian)).isEqualTo(200);
     assertThat(
-      r.contracts().countByVehicleIdAndStatus(vehicle.id, ContractStatus.ACTIVO)
+      r.contracts().countByVehicleIdAndStatus(vehicle.id, EstadoContrato.ACTIVO)
     ).isEqualTo(before + 1);
     assertThat(r.contracts().existsByQuoteId(q)).isTrue();
     assertThat(workspace(guardian).get("notifications").toString()).contains(
@@ -198,16 +198,16 @@ class WorkflowIntegrationTest {
       "Oferta aceptada"
     );
     assertThat(
-      workspace(token(Role.ADMIN)).get("contracts").toString()
+      workspace(token(Rol.ADMIN)).get("contracts").toString()
     ).contains(q.toString());
   }
 
   @Test
   @Transactional
   void acceptedQuoteCannotCreateASecondContract() throws Exception {
-    String guardian = token(Role.APODERADO);
+    String guardian = token(Rol.APODERADO);
     UUID q = quote(guardian);
-    offer(q, token(Role.FURGONISTA), 75000, 200);
+    offer(q, token(Rol.FURGONISTA), 75000, 200);
     assertThat(accept(q, guardian)).isEqualTo(200);
     assertThat(accept(q, guardian)).isEqualTo(409);
   }
@@ -215,8 +215,8 @@ class WorkflowIntegrationTest {
   @Test
   @Transactional
   void priceCeilingAndPositiveIntegerAmountAreEnforced() throws Exception {
-    UUID q = quote(token(Role.APODERADO));
-    String driver = token(Role.FURGONISTA);
+    UUID q = quote(token(Rol.APODERADO));
+    String driver = token(Rol.FURGONISTA);
     offer(q, driver, 93751, 400);
     offer(q, driver, 0, 400);
     offer(q, driver, 93750, 200);
@@ -225,7 +225,7 @@ class WorkflowIntegrationTest {
   @Test
   @Transactional
   void searchExcludesPendingFullWrongAreaAndInactiveDrivers() throws Exception {
-    String guardian = token(Role.APODERADO);
+    String guardian = token(Rol.APODERADO);
     var result = json.readTree(
       mvc
         .perform(
@@ -279,7 +279,7 @@ class WorkflowIntegrationTest {
       .perform(
         get("/api/documents/" + document + "/content").header(
           "Authorization",
-          "Bearer " + token(Role.APODERADO)
+          "Bearer " + token(Rol.APODERADO)
         )
       )
       .andExpect(status().isForbidden());
@@ -295,21 +295,21 @@ class WorkflowIntegrationTest {
       .perform(
         get("/api/documents/" + document + "/content").header(
           "Authorization",
-          "Bearer " + token(Role.FURGONISTA)
+          "Bearer " + token(Rol.FURGONISTA)
         )
       )
       .andExpect(status().isOk());
     mvc.perform(get("/api/workspace")).andExpect(status().isUnauthorized());
-    UUID q = quote(token(Role.APODERADO));
-    offer(q, token(Role.APODERADO), 75000, 403);
+    UUID q = quote(token(Rol.APODERADO));
+    offer(q, token(Rol.APODERADO), 75000, 403);
     offer(q, login("patricia@furgonapp.demo"), 75000, 403);
-    assertThat(workspace(token(Role.COLEGIO)).get("quotes").size()).isZero();
+    assertThat(workspace(token(Rol.COLEGIO)).get("quotes").size()).isZero();
   }
 
   @Test
   @Transactional
   void guardianCanSaveMoreThanOneInstitutionIdempotently() throws Exception {
-    String guardian = token(Role.APODERADO);
+    String guardian = token(Rol.APODERADO);
     for (var i : r.institutions().findAll())
       for (int n = 0; n < 2; n++) mvc
         .perform(
@@ -331,7 +331,7 @@ class WorkflowIntegrationTest {
     mvc
       .perform(
         put("/api/drivers/" + driver() + "/vehicle")
-          .header("Authorization", "Bearer " + token(Role.FURGONISTA))
+          .header("Authorization", "Bearer " + token(Rol.FURGONISTA))
           .contentType("application/json")
           .content(
             json.writeValueAsString(
@@ -364,7 +364,7 @@ class WorkflowIntegrationTest {
     mvc
       .perform(
         patch("/api/admin/documents/" + doc.id)
-          .header("Authorization", "Bearer " + token(Role.ADMIN))
+          .header("Authorization", "Bearer " + token(Rol.ADMIN))
           .contentType("application/json")
           .content("{\"status\":\"RECHAZADO\",\"note\":\"Ilegible\"}")
       )
@@ -373,14 +373,14 @@ class WorkflowIntegrationTest {
       .perform(
         get("/api/drivers/" + driver()).header(
           "Authorization",
-          "Bearer " + token(Role.APODERADO)
+          "Bearer " + token(Rol.APODERADO)
         )
       )
       .andExpect(status().isNotFound());
     mvc
       .perform(
         patch("/api/admin/drivers/" + driver())
-          .header("Authorization", "Bearer " + token(Role.ADMIN))
+          .header("Authorization", "Bearer " + token(Rol.ADMIN))
           .contentType("application/json")
           .content("{\"status\":\"APROBADO\"}")
       )
@@ -390,8 +390,8 @@ class WorkflowIntegrationTest {
   @Test
   @Transactional
   void uploadRequiresReviewBeforeApproval() throws Exception {
-    String driver = token(Role.FURGONISTA),
-      admin = token(Role.ADMIN);
+    String driver = token(Rol.FURGONISTA),
+      admin = token(Rol.ADMIN);
     var file = new MockMultipartFile(
       "file",
       "licencia.pdf",
@@ -441,7 +441,7 @@ class WorkflowIntegrationTest {
   @Test
   @Transactional
   void deactivationBlocksAnAlreadyIssuedJwt() throws Exception {
-    String driver = token(Role.FURGONISTA);
+    String driver = token(Rol.FURGONISTA);
     UUID id = r
       .users()
       .findByEmailIgnoreCase("carlos@furgonapp.demo")
@@ -450,7 +450,7 @@ class WorkflowIntegrationTest {
     mvc
       .perform(
         patch("/api/admin/users/" + id + "/active")
-          .header("Authorization", "Bearer " + token(Role.ADMIN))
+          .header("Authorization", "Bearer " + token(Rol.ADMIN))
           .contentType("application/json")
           .content("{\"active\":false}")
       )
@@ -468,8 +468,8 @@ class WorkflowIntegrationTest {
     var v = r.vehicles().findByDriverId(driver()).orElseThrow();
     v.capacity = 13;
     r.vehicles().saveAndFlush(v);
-    String guardian = token(Role.APODERADO),
-      driverToken = token(Role.FURGONISTA);
+    String guardian = token(Rol.APODERADO),
+      driverToken = token(Rol.FURGONISTA);
     UUID q1 = quote(guardian),
       q2 = quote(guardian);
     offer(q1, driverToken, 75000, 200);
@@ -495,7 +495,7 @@ class WorkflowIntegrationTest {
       );
       assertThat(results).containsExactlyInAnyOrder(200, 409);
       assertThat(
-        r.contracts().countByVehicleIdAndStatus(v.id, ContractStatus.ACTIVO)
+        r.contracts().countByVehicleIdAndStatus(v.id, EstadoContrato.ACTIVO)
       ).isEqualTo(13);
     } finally {
       executor.shutdownNow();

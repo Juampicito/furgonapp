@@ -1,0 +1,51 @@
+{
+  "folders": [
+    {
+      "name": "01 - PANTALLAS: botones y formularios por usuario",
+      "path": "frontend/src/pantallas"
+    },
+    {
+      "name": "02 - SERVIDOR: funciones y reglas del negocio",
+      "path": "backend/src/main/java/cl/furgonapp"
+    },
+    {
+      "name": "03 - COMPONENTES: mapas, menú y sesión",
+      "path": "frontend/src/componentes"
+    },
+    {
+      "name": "04 - CONEXION: peticiones al servidor",
+      "path": "frontend/src/conexion-con-servidor"
+    },
+    {
+      "name": "05 - ESTILOS: apariencia de cada pantalla",
+      "path": "frontend/src/estilos"
+    },
+    {
+      "name": "06 - BASE DE DATOS Y CONFIGURACION",
+      "path": "backend/src/main/resources"
+    },
+    {
+      "name": "07 - PRUEBAS DEL SERVIDOR",
+      "path": "backend/src/test/java/cl/furgonapp"
+    },
+    {
+      "name": "08 - PRUEBAS DE LAS PANTALLAS",
+      "path": "frontend/tests"
+    },
+    {
+      "name": "09 - PROYECTO COMPLETO Y ARRANQUE",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "files.encoding": "utf8",
+    "explorer.compactFolders": false,
+    "search.exclude": {
+      "**/node_modules": true,
+      "**/.next": true,
+      "**/.tools": true,
+      "**/target": true
+    },
+    "editor.wordWrap": "on"
+  }
+}

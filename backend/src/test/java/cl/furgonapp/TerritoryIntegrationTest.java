@@ -1,7 +1,7 @@
 package cl.furgonapp;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-import cl.furgonapp.shared.Repositories;
+import cl.furgonapp.compartido.Repositorios;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.*;
 import org.junit.jupiter.api.Test;
@@ -17,7 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class TerritoryIntegrationTest {
   @Autowired MockMvc mvc;
   @Autowired ObjectMapper json;
-  @Autowired Repositories r;
+  @Autowired Repositorios r;
   String login(String account) throws Exception {
     return json.readTree(mvc.perform(post("/api/auth/login").contentType("application/json").content(json.writeValueAsString(Map.of("email",account+"@furgonapp.demo","password","FurgonDemo2026!")))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("token").asText();
   }

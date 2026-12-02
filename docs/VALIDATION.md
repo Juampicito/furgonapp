@@ -6,7 +6,7 @@ Verificado el 23 de septiembre de 2026 en Windows, con Java 17.0.19, Node.js 24.
 |---|---|
 | `mvn verify` | Correcto; JAR ejecutable generado |
 | JUnit / Spring Boot / MockMvc | 11 pruebas aprobadas, 0 fallos |
-| `node --test scripts/test-api.mjs` | 11 pruebas HTTP aprobadas, 0 fallos |
+| `node --test scripts/probar-api.mjs` | 11 pruebas HTTP aprobadas, 0 fallos |
 | `npm run build -- --webpack` | Build de producción y comprobación TypeScript correctos |
 | Playwright en Edge | 4 pruebas aprobadas, 0 fallos |
 | Escritorio a 1440 px | Captura revisada visualmente |

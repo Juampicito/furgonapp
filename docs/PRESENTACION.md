@@ -95,9 +95,9 @@ El recorrido de una petición es **controlador → servicio → repositorio → 
 
 ## Modelo de datos
 
-`User` contiene identidad, rol, estado activo y hash de contraseña. Un furgonista tiene `DriverProfile` y, en esta versión, un vehículo. `Institution` tiene un propietario colegio. Las tablas `DriverInstitution` y `GuardianInstitution` relacionan instituciones con conductores y apoderados. `CoverageArea` define las comunas atendidas.
+`Usuario` contiene identidad, rol, estado activo y hash de contraseña. Un furgonista tiene `PerfilFurgonista` y, en esta versión, un vehículo. `Colegio` tiene un propietario colegio. Las tablas `ColegioAtendido` y `ColegioGuardado` relacionan instituciones con conductores y apoderados. `CoberturaPorComuna` define las comunas atendidas.
 
-`Quote` guarda la solicitud, dirección, comuna, precio sugerido, oferta y estado. `Contract` nace al aceptar una oferta y reserva un asiento. `DriverDocument` guarda archivos privados y su revisión; `MediaAsset` separa fotos y logos públicos. `Notification` almacena avisos internos. Se utilizan identificadores UUID, fechas de creación/actualización y restricciones SQL.
+`Cotizacion` guarda la solicitud, dirección, comuna, precio sugerido, oferta y estado. `Contrato` nace al aceptar una oferta y reserva un asiento. `DocumentoFurgonista` guarda archivos privados y su revisión; `ImagenPublica` separa fotos y logos públicos. `Notificacion` almacena avisos internos. Se utilizan identificadores UUID, fechas de creación/actualización y restricciones SQL.
 
 ## Seguridad y consistencia
 

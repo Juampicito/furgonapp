@@ -1,0 +1,280 @@
+/* Portada y formulario de acceso. */
+.welcome {
+  min-height: 100vh;
+  background: #fbfcf8;
+  padding: 0 6.5vw;
+  overflow: hidden;
+}
+.welcome-nav {
+  height: 105px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+.welcome-body {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 80px;
+  padding: 70px 0 45px;
+}
+.welcome-intro .eyebrow {
+  color: #668569;
+}
+.welcome-intro h1 {
+  font-size: 64px;
+  letter-spacing: -3px;
+  line-height: 1.1;
+  margin: 19px 0 25px;
+  font-weight: 600;
+}
+.welcome-intro h1 em {
+  font-style: normal;
+  color: #568266;
+}
+.welcome-intro > p {
+  font-size: 16px;
+  line-height: 1.9;
+}
+.welcome-illustration {
+  position: relative;
+  height: 245px;
+  max-width: 460px;
+  margin-top: 20px;
+  background: radial-gradient(ellipse at center, #eef1df 0%, transparent 70%);
+  overflow: hidden;
+}
+.road {
+  border: 2px dashed #c9d6bc;
+  border-radius: 90px;
+  position: absolute;
+  transform: rotate(-20deg);
+}
+.road-one {
+  width: 330px;
+  height: 110px;
+  top: 85px;
+  left: 30px;
+}
+.road-two {
+  width: 330px;
+  height: 130px;
+  top: 90px;
+  left: 110px;
+  border-color: #e0e6d8;
+}
+.map-marker {
+  position: absolute;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 10px 22px #234f3a0c;
+  width: 58px;
+  height: 58px;
+  transform: rotate(-6deg);
+}
+.marker-school {
+  background: #e2ebd4;
+  color: #618157;
+  right: 35px;
+  top: 35px;
+}
+.marker-home {
+  background: #fff4d9;
+  color: #a67b37;
+  left: 25px;
+  top: 120px;
+}
+.bus-art {
+  position: absolute;
+  left: 175px;
+  top: 55px;
+  background: #e9b962;
+  border: 5px solid #f5dba6;
+  color: #334f38;
+  width: 110px;
+  height: 126px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  border-radius: 25px;
+  transform: rotate(8deg);
+  box-shadow: 8px 14px 0 #344c3c0a;
+}
+.bus-art span {
+  font-size: 10px;
+  font-weight: 750;
+}
+.floating-proof {
+  position: absolute;
+  bottom: 10px;
+  right: 15px;
+  background: #fff;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 5px 12px #234f3a08;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+}
+.floating-proof > span {
+  background: #e8f2e5;
+  color: #54815a;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 25px;
+  height: 25px;
+}
+.map-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: #a3b692;
+  border-radius: 50%;
+}
+.dot-one {
+  top: 50px;
+  left: 95px;
+}
+.dot-two {
+  bottom: 30px;
+  left: 105px;
+  background: #d6b77b;
+}
+.welcome-benefits {
+  display: flex;
+  gap: 25px;
+  color: #788776;
+  font-size: 11px;
+  margin-top: 22px;
+}
+.welcome-benefits span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.access {
+  padding: 23px 0 0;
+}
+.access > .eyebrow {
+  color: #8c9a8d;
+}
+.access h2 {
+  font-size: 27px;
+  margin: 10px 0;
+}
+.access > p {
+  font-size: 13px;
+}
+.access-roles {
+  display: grid;
+  gap: 13px;
+  margin-top: 27px;
+}
+.access-card {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  text-align: left;
+  width: 100%;
+  padding: 20px;
+  border: 1px solid #e3e8de;
+  background: #fff;
+  border-radius: 12px;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.2s;
+}
+.access-card:hover {
+  border-color: #82a68b;
+  box-shadow: 0 7px 20px #234f3a08;
+  transform: translateX(3px);
+}
+.access-card > span:nth-child(2) {
+  flex: 1;
+}
+.access-card strong {
+  font-size: 15px;
+  display: block;
+}
+.access-card small {
+  font-size: 11px;
+  color: var(--muted);
+  display: block;
+  margin-top: 3px;
+}
+.access-card > svg {
+  color: #819580;
+}
+.access-icon {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  width: 48px;
+  border-radius: 11px;
+}
+.access-icon.apoderado {
+  color: #638556;
+  background: #edf4e6;
+}
+.access-icon.furgonista {
+  color: #ad8748;
+  background: #fcf1dd;
+}
+.access-icon.colegio {
+  color: #638195;
+  background: #eaf1f5;
+}
+.access-icon.admin {
+  color: #8b7c9a;
+  background: #f1edf6;
+}
+.demo-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 18px;
+  background: #f3f5ed;
+  border-radius: 10px;
+  margin-top: 24px;
+  color: #8a987f;
+}
+.demo-note p {
+  font-size: 11px;
+  line-height: 1.8;
+  color: #83907d;
+}
+.demo-note strong {
+  color: #687863;
+}
+.welcome-footer {
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  padding: 22px 0;
+  font-size: 10px;
+  color: #919b90;
+}
+.inline-error {
+  padding: 15px;
+  background: #fff0ed;
+  border: 1px solid #eab9b0;
+  color: #9b4237;
+  border-radius: 8px;
+  margin-top: 15px;
+}
+.spin {
+  animation: spin 1.5s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
