@@ -54,6 +54,8 @@ export function DibujarZonaDeCobertura({ value, onChange, onReady, disabled = fa
         const { Map } = await google.maps.importLibrary('maps') as google.maps.MapsLibrary;
         // Ignora esta respuesta si llegó después de cambiar la dirección o de desmontar el componente.
         if (!disposed && host.current) /* Actualiza instancia de Google Maps, o null mientras no esté disponible y React vuelve a mostrar el componente con el nuevo valor. */ setMap(new Map(host.current, { center: { lat: -33.49, lng: -70.60 }, zoom: 13,
+          // Los clics delimitan la zona; no abren fichas de negocios que tapen el dibujo.
+          clickableIcons: false,
           streetViewControl: false, mapTypeControl: false, gestureHandling: 'cooperative', disableDoubleClickZoom: true }));
       } catch (failure) { /* Ignora esta respuesta si llegó después de cambiar la dirección o de desmontar el componente. */ if (!disposed) /* Conserva el mensaje de error para mostrarlo en el aviso de la pantalla. */ setError(failure instanceof Error ? failure.message : 'No se pudo cargar el mapa.'); }
     })();

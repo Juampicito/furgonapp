@@ -76,6 +76,16 @@ async function escribir(page, label, texto) {
   const campo = page.getByLabel(label, {exact:true});
   await resaltar(campo); await campo.fill(''); await campo.pressSequentially(String(texto), {delay:verificar ? 0 : 35});
 }
+async function elegirColor(page, label, color) {
+  const campo=page.getByLabel(label); await resaltar(campo);
+  // El selector de color nativo no siempre emite el cambio que React espera con fill().
+  // Cambia el control HTML y emite sus eventos; el guardado sigue usando el formulario real.
+  await campo.evaluate((input,valor)=>{
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,valor);
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    input.dispatchEvent(new Event('change',{bubbles:true}));
+  },color);
+}
 async function toast(page, texto) { await expect(page.locator('.toast')).toContainText(texto, {timeout:20000}); }
 async function peticionDeBoton(page, ruta, metodo, accion, esperado = 200) {
   const respuesta = page.waitForResponse(r => new URL(r.url()).pathname === '/api' + ruta && r.request().method() === metodo, {timeout:25000});
@@ -168,7 +178,7 @@ paso('formulario-colegio','colegio','Identidad del nuevo colegio','Completa nomb
   const p=await mostrar('colegio');
   await escribir(p,'Nombre del establecimiento',identidad.colegio); await escribir(p,'RBD (opcional)','ENSAYO');
   await escribir(p,'Teléfono','+56 2 0000 0000'); await escribir(p,'Descripción','Comunidad ficticia de Macul para la demostración '+identidad.id);
-  await p.getByLabel(/^Color principal/).fill('#17694a'); await p.getByLabel(/^Color secundario/).fill('#f5de91');
+  await elegirColor(p,/^Color principal/,'#17694a'); await elegirColor(p,/^Color secundario/,'#f5de91');
   await p.getByLabel(/Logo institucional/).setInputFiles(await imagen(p,'COLEGIO DE DEMOSTRACIÓN')); await toast(p,'Logo cargado');
   await expect(p.getByRole('button',{name:'Guardar institución',exact:true})).toBeDisabled();
 },['registro-colegio']);
@@ -224,23 +234,30 @@ paso('descargar-documento','furgonista','Descargar un documento privado','El due
   const archivo=await descarga; expect(await archivo.failure()).toBeNull();
   await archivo.saveAs(path.join(directorio,'documento-de-ejemplo.png'));
 },['documentos']);
-paso('cobertura','furgonista','Dibujar cobertura y asociar el nuevo colegio','Dibuja una zona azul real en Google Maps. Prueba deshacer un punto, termina el dibujo y selecciona la institución del ensayo.',async()=>{
+paso('cobertura','furgonista','Dibujar cobertura de seis puntos y asociar el nuevo colegio','Dibuja una zona azul de seis vértices en Google Maps. Prueba deshacer y volver a dibujar, termina el contorno y selecciona la institución del ensayo.',async()=>{
   const p=await menu('furgonista','Área de cobertura');
   const zona=p.getByLabel('Mapa para dibujar zona de trabajo',{exact:true}); await expect(zona.locator('.gm-style')).toBeVisible({timeout:30000});
-  await zona.scrollIntoViewIfNeeded(); const caja=await zona.boundingBox();
-  for(const [x,y] of [[.22,.22],[.78,.22],[.78,.78],[.22,.78]]) { await p.mouse.click(caja.x+caja.width*x,caja.y+caja.height*y); await p.waitForTimeout(250); }
+  const vertices=[[.32,.20],[.68,.20],[.82,.50],[.68,.80],[.32,.80],[.18,.50]];
+  const dibujarSeis=async()=>{
+    for(let i=0;i<vertices.length;i++) {
+      // Los botones pueden desplazar la página: obtiene la posición vigente antes de cada clic.
+      await zona.scrollIntoViewIfNeeded(); const caja=await zona.boundingBox(); const [x,y]=vertices[i];
+      await p.mouse.click(caja.x+caja.width*x,caja.y+caja.height*y);
+      await expect(p.locator('.territory-editor [role="status"]')).toContainText(`${i+1} puntos`);
+    }
+  };
+  await dibujarSeis();
   await pulsar(p.getByRole('button',{name:'Deshacer último punto',exact:true}));
-  await p.mouse.click(caja.x+caja.width*.22,caja.y+caja.height*.78);
+  await expect(p.locator('.territory-editor [role="status"]')).toContainText('5 puntos');
   await pulsar(p.getByRole('button',{name:'Borrar zona y dibujar otra',exact:true}));
-  await zona.scrollIntoViewIfNeeded(); const nuevaCaja=await zona.boundingBox();
-  for(const [x,y] of [[.22,.22],[.78,.22],[.78,.78],[.22,.78]]) { await p.mouse.click(nuevaCaja.x+nuevaCaja.width*x,nuevaCaja.y+nuevaCaja.height*y); await p.waitForTimeout(250); }
-  await expect(p.locator('.territory-editor [role="status"]')).toContainText('4 puntos');
+  await dibujarSeis();
+  await expect(p.locator('.territory-editor [role="status"]')).toContainText('6 puntos');
   await pulsar(p.getByRole('button',{name:'Terminar dibujo',exact:true}));
   await p.getByRole('combobox',{name:'Buscar institución por nombre'}).fill(identidad.colegio);
   const fila=p.locator('.school-result').filter({hasText:identidad.colegio});
   await pulsar(fila.getByRole('button',{name:'Seleccionar institución',exact:true}));
   await pulsar(p.getByRole('button',{name:'Guardar cobertura',exact:true})); await toast(p,'Cobertura actualizada');
-  const w=await panel('furgonista'); expect(w.drivers[0].territory).toHaveLength(4); expect(w.drivers[0].institutionIds).toContain(datos.colegio.institutionId);
+  const w=await panel('furgonista'); expect(w.drivers[0].territory).toHaveLength(6); expect(w.drivers[0].institutionIds).toContain(datos.colegio.institutionId);
 },['documentos']);
 paso('tutorial','furgonista','Reproducir y cerrar la ayuda para dibujar la zona','El tutorial se reproduce en silencio para que puedas explicar. Cerrar la ayuda debe pausar el video.',async()=>{
   const p=await mostrar('furgonista'); const ayuda=p.locator('.territory-tutorial summary'); await pulsar(ayuda);
@@ -404,8 +421,8 @@ paso('menu-completo','admin','Recorrer todos los menús de los cuatro roles','Vi
         await pulsar(p.locator(`nav a[href="${enlace.href}"]`)); await expect(p.locator('main h1')).toBeVisible();
         const texto=await p.locator('main').innerText(); expect(texto.length).toBeGreaterThan(40);
         expect(texto).not.toMatch(/Esta sección no existe|Página no encontrada/i);
-        resultado.estado=/pago|liquidaci/i.test(enlace.nombre)?'NO_IMPLEMENTADA':'APROBADA';
-        resultado.detalle=resultado.estado==='NO_IMPLEMENTADA'?'Se visitó la pantalla, sin ejecutar ni certificar cobros reales.':'Se comprobó la apertura y el contenido de la sección. Las operaciones tienen sus etapas propias.';
+        resultado.estado=/pago|liquidaci/i.test(enlace.nombre)?'PENDIENTE':'APROBADA';
+        resultado.detalle=resultado.estado==='PENDIENTE'?'Se abrió la pantalla publicada. La operación financiera requiere una prueba separada: no se ejecutó ningún cobro ni transferencia.':'Se comprobó la apertura y el contenido de la sección. Las operaciones tienen sus etapas propias.';
         if(!verificar) await explicar(rol+' · '+enlace.nombre,'Revisa esta sección antes de continuar. El informe distingue navegación de operaciones verificadas.');
       } catch(error) { fallos++; resultado.estado='FALLIDA'; resultado.detalle=limpiar(error.message); }
       guardarInforme();
@@ -427,10 +444,10 @@ paso('cerrar-sesiones','apoderado','Cerrar las sesiones y comprobar el regreso a
   }
 },['acceso-admin']);
 for(const [titulo,detalle] of [
-  ['Pagos reales y liquidaciones','No hay integración de cobro real en esta versión.'],
-  ['GPS en vivo, correo y WhatsApp','Estas integraciones no están implementadas; los avisos probados son internos.'],
-  ['Recuperación de contraseña y MFA','Estas funciones no están implementadas.'],
-]) informe.resultados.push({id:titulo,titulo,estado:'NO_IMPLEMENTADA',detalle});
+  ['Pagos y liquidaciones','La versión publicada puede incluir Webpay. Este recorrido no inicia cobros ni transferencias y no acredita la integración financiera.'],
+  ['GPS en vivo, correo y WhatsApp','No se comprobaron estas integraciones. Los avisos ejercitados por el recorrido son internos.'],
+  ['Recuperación de contraseña y MFA','No se ejercitaron estas funciones en el recorrido.'],
+]) informe.resultados.push({id:titulo,titulo,estado:'PENDIENTE',detalle});
 
 async function principal() {
   guardarInforme();

@@ -43,7 +43,7 @@ no se realizan cobros y no se eliminan colegios o contratos existentes.
 
 Incluye acceso válido e inválido, registro de los tres roles públicos, colegio
 nuevo y edición de identidad, colores y logo, selección real en Google Places,
-perfil y vehículo del conductor, documentos y descarga, dibujo de cobertura,
+perfil y vehículo del conductor, documentos y descarga, dibujo de cobertura con seis puntos,
 revisión administrativa, favoritos de la familia, búsqueda de transporte,
 solicitudes, ofertas válidas e inválidas, cancelación, rechazo, aceptación,
 contrato y cupos, notificaciones, activación de cuentas, navegación por rol,
@@ -64,9 +64,16 @@ interrupción conserva lo realizado.
 
 Este recorrido comprueba un conjunto concreto de escenarios; no garantiza ausencia
 total de defectos. No cubre todas las combinaciones de datos, carga concurrente,
-fallos de red, todos los navegadores ni auditoría de seguridad. Pagos reales, GPS
-en vivo, WhatsApp, correo, recuperación de contraseña y MFA se identifican como
-integraciones no implementadas. Ver un menú o un botón no acredita una integración.
+fallos de red, todos los navegadores ni auditoría de seguridad. Pagos, liquidaciones,
+GPS en vivo, WhatsApp, correo, recuperación de contraseña y MFA quedan pendientes
+de comprobación específica. La versión publicada puede tener funciones distintas
+al código local; no se clasifican como inexistentes por no haberlas probado.
+Ver un menú o un botón no acredita una integración.
+
+En la comprobación en vivo se observó Webpay y una pantalla de liquidaciones;
+se visitaron sin iniciar cobros ni registrar transferencias. Consulta
+[Verificación del recorrido Ki](VERIFICACION-RECORRIDO-KI.md) para distinguir las
+operaciones comprobadas en el servidor de las mejoras del automatizador local.
 
 ## Requisitos y errores
 
