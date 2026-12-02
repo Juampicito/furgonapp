@@ -4,9 +4,22 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
+// Escenario inventado: veinte puntos distintos de Santiago, dentro de un sector de Macul.
+// La cuadrícula ocupa aproximadamente 1 x 1,5 km; no son direcciones de colegios reales.
+export const COLEGIOS = [
+  'Los Arrayanes', 'Nuevo Horizonte', 'El Encuentro', 'Los Canelos', 'La Cordillera',
+  'Valle del Sol', 'Los Copihues', 'El Porvenir', 'Las Araucarias', 'Puertas Abiertas',
+  'Los Almendros', 'Camino del Saber', 'Villa Esperanza', 'Los Abedules', 'El Mirador',
+  'Rinconada Verde', 'Los Robles', 'Senderos del Sur', 'Las Acacias', 'Altos de Macul',
+].map((nombre, i) => ({
+  clave: `colegio${i + 1}`, nombre,
+  address: `Pasaje de Prueba ${i + 1}, Macul, Santiago - FICTICIO`,
+  latitude: Number((-33.484 - Math.floor(i / 5) * 0.003).toFixed(6)),
+  longitude: Number((-70.607 + (i % 5) * 0.004).toFixed(6)),
+}));
+
 export const CUENTAS = [
-  ['colegio1', 'COLEGIO', 'Colegio', 'Los Arrayanes'],
-  ['colegio2', 'COLEGIO', 'Colegio', 'Nuevo Horizonte'],
+  ...COLEGIOS.map(c => [c.clave, 'COLEGIO', 'Colegio', c.nombre]),
   ['furgonista1', 'FURGONISTA', 'Carolina', 'Soto'],
   ['furgonista2', 'FURGONISTA', 'Diego', 'Rojas'],
   ['furgonista3', 'FURGONISTA', 'Patricia', 'Vera'],
@@ -50,21 +63,22 @@ function documentoPDF() {
 }
 
 /** request abstrae HTTP para probar la carga completa contra MockMvc sin abrir puertos. */
-export async function cargarDatos({ request, admin, estado, guardar, log = console.log }) {
+export async function cargarDatos({ request, admin, estado, guardar, log = console.log, completo = false }) {
+  const cuentas = completo ? CUENTAS : CUENTAS.filter(c => c.role === 'COLEGIO');
   const sesionAdmin = await request('/auth/login', '', 'POST', admin);
   if (sesionAdmin.user.role !== 'ADMIN') throw new Error('La cuenta debe ser administradora.');
   const tokenAdmin = sesionAdmin.token;
   const panel = await request('/workspace', tokenAdmin);
   const sesiones = {};
   // Prevalida todas las cuentas existentes antes de modificar perfiles o crear registros nuevos.
-  for (const cuenta of CUENTAS) {
+  for (const cuenta of cuentas) {
     if (panel.users.some(u => u.email === cuenta.email)) {
       const sesion = await request('/auth/login', '', 'POST', { email: cuenta.email, password: estado.password });
       if (sesion.user.role !== cuenta.role) throw new Error(`Rol inesperado: ${cuenta.email}`);
       sesiones[cuenta.clave] = sesion;
     }
   }
-  for (const cuenta of CUENTAS) {
+  async function prepararCuenta(cuenta) {
     const sesion = sesiones[cuenta.clave] ?? await request('/auth/register', '', 'POST', {
       email: cuenta.email, password: estado.password,
       firstName: cuenta.firstName, lastName: cuenta.lastName, role: cuenta.role,
@@ -82,34 +96,40 @@ export async function cargarDatos({ request, admin, estado, guardar, log = conso
       }
     }
     log(`Cuenta disponible: ${cuenta.email}`);
+    return sesion;
   }
 
   const subir = (token, tipo) => request('/media', token, 'POST', undefined, {
     data: PNG, mime: 'image/png', nombre: `${tipo}-FICTICIO.png`,
   });
   const colegios = [];
-  for (let i = 1; i <= 2; i++) {
-    const clave = `colegio${i}`;
-    const sesion = sesiones[clave];
+  for (let i = 1; i <= COLEGIOS.length; i++) {
+    const ejemplo = COLEGIOS[i - 1];
+    const clave = ejemplo.clave;
+    const sesion = await prepararCuenta(cuentas.find(c => c.clave === clave));
     const datos = await request('/workspace', sesion.token);
     let colegio = datos.institutions.find(c => c.ownerId === sesion.user.id);
     // Si ya existe, se conserva su identidad y cualquier edición posterior del usuario.
     if (!colegio) {
       const logo = await subir(sesion.token, clave);
       colegio = await request('/institutions', sesion.token, 'POST', {
-        name: `${sesion.user.lastName} - PRUEBA`, address: `Avenida Macul ${3000 + i * 100} - FICTICIO`,
+        name: `Colegio ${ejemplo.nombre} - PRUEBA`, address: ejemplo.address,
         region: 'Región Metropolitana', commune: 'Macul',
-        placeId: `furgonapp-ficticio-${clave}`, latitude: -33.49, longitude: -70.60,
+        placeId: `furgonapp-ficticio-${clave}`, latitude: ejemplo.latitude, longitude: ejemplo.longitude,
         phone: '+56 2 0000 0000', email: sesion.user.email, rbd: `PRUEBA-${i}`,
-        description: 'Institución ficticia para probar FurgonApp; ubicación ilustrativa.',
-        logoId: logo.id, primaryColor: i === 1 ? '#178A45' : '#2458A6', secondaryColor: '#FFFFFF',
+        description: 'Colegio ficticio en Santiago, sector Macul. Ubicación ilustrativa para probar búsquedas cercanas.',
+        logoId: logo.id, primaryColor: i % 2 === 1 ? '#178A45' : '#2458A6', secondaryColor: '#FFFFFF',
       });
     }
     colegios.push(colegio);
     estado.configuradas[clave] = true;
     guardar();
+    log(`Colegios listos: ${i}/${COLEGIOS.length} - ${colegio.name}`);
   }
 
+  // La carga rápida termina aquí. El escenario con familias y viajes es opcional.
+  if (!completo) return resumirCarga(await request('/workspace', tokenAdmin), sesiones, log);
+  for (const cuenta of cuentas.filter(c => c.role !== 'COLEGIO')) await prepararCuenta(cuenta);
   const furgonistas = [];
   for (let i = 1; i <= 3; i++) {
     const clave = `furgonista${i}`;
@@ -152,7 +172,8 @@ export async function cargarDatos({ request, admin, estado, guardar, log = conso
   // Una cotización por familia. Busca en el servidor antes de crear: repetir no duplica cupos.
   for (let i = 1; i <= 8; i++) {
     const sesion = sesiones[`apoderado${i}`];
-    const colegio = colegios[(i - 1) % colegios.length];
+    // Conserva las asociaciones de la primera versión de la carga, que usaba dos colegios.
+    const colegio = colegios[(i - 1) % 2];
     const conductor = furgonistas[(i - 1) % furgonistas.length];
     const direccion = `Avenida Macul ${4000 + i} - CARGA FICTICIA ${i}`;
     let datos = await request('/workspace', sesion.token);
@@ -184,7 +205,10 @@ export async function cargarDatos({ request, admin, estado, guardar, log = conso
     estado.cotizacionesPendientes = estado.cotizacionesPendientes.filter(id => id !== cotizacion.id);
     guardar();
   }
-  const final = await request('/workspace', tokenAdmin);
+  return resumirCarga(await request('/workspace', tokenAdmin), sesiones, log);
+}
+
+function resumirCarga(final, sesiones, log) {
   const ids = new Set(Object.values(sesiones).map(s => s.user.id));
   const resumen = {
     cuentas: final.users.filter(u => ids.has(u.id)).length,
@@ -195,6 +219,25 @@ export async function cargarDatos({ request, admin, estado, guardar, log = conso
   };
   log(`Carga terminada: ${JSON.stringify(resumen)}`);
   return resumen;
+}
+
+/** Respeta la ventana de registro del servidor; guarda el progreso antes de esperar. */
+export function conEsperaPorLimite(request, { esperar, log = console.log } = {}) {
+  esperar ??= async () => {
+    for (let minutos = 15; minutos > 0; minutos--) {
+      log(`Límite de registro: continúa automáticamente en unos ${minutos} min. Mantén esta terminal abierta.`);
+      await new Promise(resolve => setTimeout(resolve, 60001));
+    }
+  };
+  return async (...args) => {
+    for (;;) {
+      try { return await request(...args); }
+      catch (error) {
+        if (args[0] !== '/auth/register' || error.status !== 429) throw error;
+        await esperar();
+      }
+    }
+  };
 }
 
 /** Adaptador HTTP: no sigue redirecciones para no reenviar credenciales a otro destino. */
@@ -228,10 +271,11 @@ export function clienteHTTP(base) {
 
 async function principal() {
   if (process.argv.includes('--ayuda')) {
-    console.log('Desde la raíz del proyecto, con el servidor encendido:\n  node scripts/poblar-datos.mjs\nOpcional: --api http://127.0.0.1:3000/api\nAdministrador alternativo: FURGONAPP_ADMIN_EMAIL y FURGONAPP_ADMIN_PASSWORD.\nAgrega 13 cuentas, 2 colegios, 3 furgonistas, 8 cotizaciones y 3 contratos ficticios.');
+    console.log('Desde la raíz del proyecto, con el servidor encendido:\n  node scripts/poblar-datos.mjs\nCarga 20 colegios ficticios cercanos en Santiago (Macul).\nOpcional: --completo agrega 3 furgonistas, 8 familias, 8 cotizaciones y 3 contratos.\nOpcional: --api http://127.0.0.1:3000/api\nSi alcanza el límite de registro, espera 15 min y continúa automáticamente.\nAdministrador alternativo: FURGONAPP_ADMIN_EMAIL y FURGONAPP_ADMIN_PASSWORD.');
     return;
   }
-  const args = process.argv.slice(2);
+  const completo = process.argv.includes('--completo');
+  const args = process.argv.slice(2).filter(arg => arg !== '--completo');
   if (args.length && !(args.length === 2 && args[0] === '--api')) throw new Error('Usa --ayuda para ver los argumentos.');
   const url = new URL(args[1] ?? 'http://127.0.0.1:8080/api');
   if (url.protocol !== 'http:' || !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) || url.username || url.password || url.search || url.hash || url.pathname !== '/api')
@@ -251,7 +295,7 @@ async function principal() {
   };
   // Guarda la clave ANTES del primer registro para poder recuperar una carga interrumpida.
   guardar();
-  const request = clienteHTTP(url.href);
+  const request = conEsperaPorLimite(clienteHTTP(url.href));
   let admin;
   if (process.env.FURGONAPP_ADMIN_EMAIL || process.env.FURGONAPP_ADMIN_PASSWORD) {
     if (!process.env.FURGONAPP_ADMIN_EMAIL || !process.env.FURGONAPP_ADMIN_PASSWORD) throw new Error('Configura ambas variables del administrador.');
@@ -269,10 +313,10 @@ async function principal() {
     }
     if (!admin) throw new Error('No se encontró el administrador. Configura FURGONAPP_ADMIN_EMAIL y FURGONAPP_ADMIN_PASSWORD con la cuenta del servidor.');
   }
-  await cargarDatos({ request, admin, estado, guardar });
+  await cargarDatos({ request, admin, estado, guardar, completo });
   const cuentasArchivo = path.join(tools, 'CUENTAS-CARGA.md');
   fs.writeFileSync(cuentasArchivo, '# Cuentas ficticias de la carga\n\nContraseña común generada para esta instalación: `' + estado.password + '`\n\n' +
-    CUENTAS.map(c => `- ${c.role}: ${c.email}`).join('\n') + '\n', { mode: 0o600 });
+    CUENTAS.filter(c => estado.configuradas[c.clave]).map(c => `- ${c.role}: ${c.email}`).join('\n') + '\n', { mode: 0o600 });
   console.log('Correos y contraseña: .tools/CUENTAS-CARGA.md (privado; no subir a Git).\nActualiza la página para ver los datos.');
 }
 

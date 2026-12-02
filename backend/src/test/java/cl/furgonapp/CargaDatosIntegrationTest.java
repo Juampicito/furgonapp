@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 
 import cl.furgonapp.compartido.Repositorios;
+import cl.furgonapp.autenticacion.LimiteIntentosDeAcceso;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -18,6 +19,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -30,6 +32,7 @@ class CargaDatosIntegrationTest {
   @Autowired MockMvc mvc;
   @Autowired ObjectMapper json;
   @Autowired Repositorios r;
+  @Autowired LimiteIntentosDeAcceso limite;
 
   @Test
   @Timeout(90)
@@ -54,6 +57,16 @@ class CargaDatosIntegrationTest {
       while ((linea = entrada.readLine()) != null) {
         var peticion = json.readTree(linea);
         if (peticion.path("terminado").asBoolean()) { terminado = true; break; }
+        if (peticion.path("avanzarVentana").asBoolean()) {
+          // Representa el fin de la ventana de 15 minutos SOLO en esta prueba aislada.
+          // La API real devuelve antes su HTTP 429; el script debe pedir esperar para llegar aquí.
+          synchronized (limite) {
+            ((Map<?, ?>) ReflectionTestUtils.getField(limite, "attempts")).clear();
+          }
+          salida.write("{}\n");
+          salida.flush();
+          continue;
+        }
         String ruta = "/api" + peticion.get("ruta").asText();
         String metodo = peticion.get("metodo").asText();
         MockHttpServletRequestBuilder builder;
