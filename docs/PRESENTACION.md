@@ -1,5 +1,8 @@
 # Presentación de FurgonApp
 
+Para agregar varios registros al servidor que ya está encendido, usa
+[Cargar datos de prueba](CARGAR-DATOS.md): `node scripts/poblar-datos.mjs`.
+
 ## Arranque y cuentas
 
 Desde la raíz del repositorio, con Java 17 y Node.js 20.9 o superior:
