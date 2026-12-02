@@ -2,15 +2,16 @@
 import { chromium, expect as comprobar } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { nuevaEjecucion, Ritmo, instalarControl, htmlInforme, resumenDeResultados } from './soporte.mjs';
+import { fileURLToPath } from 'node:url';
+import { nuevaEjecucion, Ritmo, htmlInforme, resumenDeResultados } from './soporte.mjs';
+import { VistaDemostracion, iniciarVisor, ROLES_VISOR } from './visor.mjs';
 const expect = comprobar.configure({timeout:20000});
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
 const valor = (nombre, defecto) => args.includes(nombre) ? args[args.indexOf(nombre) + 1] : defecto;
 if (args.includes('--ayuda')) {
-  console.log('node frontend/demostracion/recorrido.mjs --url https://SERVIDOR --pausa 12 [--manual] [--verificar] [--headless]\nAbre Edge, comienza pausado y crea un colegio y cuentas ficticias diferentes cada vez.\nCredenciales ADMIN alternativas: FURGONAPP_ADMIN_EMAIL / FURGONAPP_ADMIN_PASSWORD.');
+  console.log('node frontend/demostracion/recorrido.mjs --url https://SERVIDOR --pausa 12 [--manual] [--verificar] [--headless]\nUna pestaña de Edge: Todos juntos, Uno por uno o un rol concreto. Empieza pausado y crea un colegio distinto por ejecución.\nCredenciales ADMIN alternativas: FURGONAPP_ADMIN_EMAIL / FURGONAPP_ADMIN_PASSWORD.');
   process.exit(0);
 }
 const destino = new URL(valor('--url', 'http://127.0.0.1:3000'));
@@ -18,9 +19,11 @@ if (!['http:', 'https:'].includes(destino.protocol) || destino.username || desti
   throw new Error('Usa una URL HTTP/HTTPS sin credenciales.');
 const origin = destino.origin;
 const verificar = args.includes('--verificar');
+if(args.includes('--headless')&&!verificar)throw new Error('--headless requiere --verificar para no dejar el recorrido esperando sin controles.');
 const pausa = Number(valor('--pausa', '12'));
 if (!Number.isFinite(pausa) || pausa < 1 || pausa > 120) throw new Error('--pausa debe estar entre 1 y 120 segundos.');
 const ritmo = new Ritmo(pausa, args.includes('--manual'));
+const vista = new VistaDemostracion(ritmo);
 if (verificar) { ritmo.pausado = false; ritmo.segundos = 0; }
 const identidad = nuevaEjecucion();
 const directorio = path.join(root, '.tools', 'demostraciones', identidad.id);
@@ -37,7 +40,8 @@ const cuentas = Object.fromEntries(['colegio','furgonista','apoderado'].map(rol 
 fs.writeFileSync(path.join(directorio, 'cuentas-privadas.json'), JSON.stringify(cuentas, null, 2), {mode:0o600});
 const informe = {id:identidad.id, colegio:identidad.colegio, url:origin, inicio:new Date().toISOString(), resultados:[]};
 const paginas = {}, datos = {}, pasos = [];
-let actual = null, mensaje = {}, browser;
+let actual = null, mensaje = {}, panelActual = {}, browser, visor, navegadorVisor;
+let capturando = true, ocupado = false, terminado = false;
 const limpiar = texto => String(texto).replaceAll(identidad.password, '[clave oculta]')
   .replaceAll(admin.password, '[clave oculta]').replace(/Bearer\s+[\w.-]+/g, 'Bearer [oculto]')
   .replace(/([?&](?:key|token|password)=)[^\s&"']+/gi, '$1[oculto]').slice(0, 1600);
@@ -52,13 +56,11 @@ function paso(id, rol, titulo, texto, ejecutar, requiere = []) {
 }
 function aprobado(id) { return informe.resultados.find(r => r.id === id)?.estado === 'APROBADA'; }
 async function actualizarPanel() {
-  if (!actual || actual.isClosed()) return;
-  await actual.evaluate(data => window.__furgonDemoActualizar?.(data), {
-    ...mensaje, pausado:ritmo.pausado, manual:ritmo.manual, segundos:ritmo.segundos,
-  }).catch(() => {});
+  // El panel vive en la pestaña del visor; las cuatro aplicaciones mantienen sus formularios.
+  panelActual={...mensaje};
 }
 async function mostrar(rol) {
-  actual = paginas[rol]; await actual.bringToFront(); await actualizarPanel(); return actual;
+  vista.activo=rol; actual = paginas[rol]; await actual.bringToFront(); await actualizarPanel(); return actual;
 }
 async function explicar(titulo, texto) {
   mensaje = {...mensaje, titulo, texto}; await actualizarPanel();
@@ -157,7 +159,11 @@ async function seleccionarDireccion(page, query) {
   catch {
     if (verificar) throw new Bloqueo('Google Places no confirmó la dirección real; no se simuló su respuesta.');
     ritmo.pausado = true;
-    await explicar('Selecciona la dirección de Google', 'El autocompletado requiere ayuda: elige una sugerencia visible y pulsa Siguiente. No basta con escribir la dirección.');
+    // Aquí el automatizador espera: permite usar la vista ampliada para elegir la sugerencia.
+    ocupado = false;
+    try {
+      await explicar('Selecciona la dirección de Google', 'Amplía este rol y elige una sugerencia visible. Después vuelve a Todos juntos o Uno por uno y pulsa Siguiente. No basta con escribir la dirección.');
+    } finally { ocupado = true; }
     await expect(page.locator('.pickup-confirmed')).toBeVisible({timeout:15000});
   }
   await expect(page.locator('.pickup-confirmed')).toContainText(/Macul/i);
@@ -437,10 +443,12 @@ paso('movil','apoderado','Comprobar el menú y el ancho en un teléfono','Reduce
     expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   } finally { await p.setViewportSize({width:1440,height:1000}); }
 },['registro-apoderado']);
-paso('cerrar-sesiones','apoderado','Cerrar las sesiones y comprobar el regreso al acceso','Cada usuario termina en la pantalla de inicio de sesión. El colegio y los datos del ensayo quedan guardados.',async()=>{
+paso('cerrar-sesiones','apoderado','Comprobar el cierre de sesión y dejar los roles disponibles','Prueba salir y volver a entrar. Las cuentas quedan listas para que puedas revisarlas desde los botones del visor.',async()=>{
   for(const rol of ['colegio','furgonista','apoderado','admin']) if(datos[rol]?.token) {
     const p=await mostrar(rol); await p.goto(origin+'/'+(rol==='admin'?'admin':rol));
     await pulsar(p.getByRole('button',{name:'Cerrar sesión',exact:true})); await expect(p.getByRole('button',{name:'Ingresar',exact:true})).toBeVisible();
+    await login(rol,rol==='admin'?admin:cuentas[rol]);
+    if(['apoderado','furgonista'].includes(rol))await menu(rol,rol==='apoderado'?'Mis contratos':'Contratos');
   }
 },['acceso-admin']);
 for(const [titulo,detalle] of [
@@ -452,15 +460,59 @@ for(const [titulo,detalle] of [
 async function principal() {
   guardarInforme();
   console.log(`Demostración ${identidad.id}\nColegio nuevo: ${identidad.colegio}\nServidor: ${origin}\nControles: Continuar / Pausar / Siguiente / Modo manual / Detener\nInforme: ${path.join(directorio,'resultado.html')}`);
-  browser=await chromium.launch({channel:'msedge',headless:args.includes('--headless'),chromiumSandbox:true,slowMo:verificar?0:180});
+  // Las sesiones independientes trabajan sin ventanas. Solo el visor abre una pestaña visible.
+  browser=await chromium.launch({channel:'msedge',headless:true,chromiumSandbox:true,slowMo:verificar?0:180});
   browser.on('disconnected',()=>{ritmo.detenido=true;});
+  visor=await iniciarVisor({
+    estado:()=>({mensaje:panelActual,url:origin,modo:vista.modo,activo:vista.activo,visibles:vista.visibles,
+      fija:vista.fija,pausado:ritmo.pausado,manual:ritmo.manual,segundos:ritmo.segundos,ocupado,terminado,
+      resultados:informe.resultados.map(({titulo,estado,detalle})=>({titulo,estado,detalle}))}),
+    controlar:async({accion,valor})=>{
+      if(accion==='vista'){vista.elegir(valor);return;}
+      if(!['pausa','siguiente','manual','segundos','detener'].includes(accion))throw new Error('Control desconocido.');
+      if((vista.fija||terminado)&&['pausa','siguiente','manual'].includes(accion))throw new Error('Elige Todos juntos o Uno por uno para seguir el recorrido.');
+      ritmo.controlar(accion,valor);
+    },
+    interactuar:async({rol,tipo,x,y,deltaY,tecla,ctrl,alt,shift,meta})=>{
+      if(!ROLES_VISOR[rol])throw new Error('Rol no válido.');
+      if(!vista.fija||vista.modo!==rol||ocupado||(!ritmo.pausado&&!terminado))throw new Error('Elige un rol y espera a que termine la etapa en curso para revisarlo.');
+      const p=paginas[rol];if(!p||p.isClosed())throw new Error('Esta vista todavía se está preparando.');
+      if(tipo==='tecla'){
+        if(typeof tecla!=='string'||tecla.length>30)throw new Error('Tecla no válida.');
+        const modificadores=[ctrl?'Control':null,alt?'Alt':null,shift?'Shift':null,meta?'Meta':null].filter(Boolean);
+        if(tecla.length===1&&!modificadores.length)await p.keyboard.type(tecla);
+        else await p.keyboard.press([...modificadores,tecla===' '?'Space':tecla].join('+'));
+        return;
+      }
+      const tamaño=p.viewportSize();
+      if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>tamaño.width||y>tamaño.height)throw new Error('Posición fuera de la vista.');
+      if(tipo==='clic')await p.mouse.click(x,y);
+      else if(tipo==='rueda'){
+        if(!Number.isFinite(deltaY))throw new Error('Desplazamiento no válido.');
+        await p.mouse.move(x,y);await p.mouse.wheel(0,Math.max(-2000,Math.min(2000,deltaY)));
+      }else throw new Error('Interacción no válida.');
+    },
+  });
+  let esperarCierre;
+  if(!args.includes('--headless')){
+    navegadorVisor=await chromium.launch({channel:'msedge',headless:false,chromiumSandbox:true});
+    esperarCierre=new Promise(resolve=>navegadorVisor.once('disconnected',()=>{ritmo.detenido=true;capturando=false;void browser.close().catch(()=>{});resolve();}));
+    const pestaña=await navegadorVisor.newPage({viewport:{width:1440,height:1000},locale:'es-CL'});
+    pestaña.once('close',()=>{ritmo.detenido=true;capturando=false;void navegadorVisor.close().catch(()=>{});void browser.close().catch(()=>{});});
+    await pestaña.goto(visor.url);
+  }
+  // Imágenes reales de las sesiones: cambiar la vista no cierra, recarga ni repite un registro.
+  const capturasEnVivo=(async()=>{
+    while(capturando&&browser.isConnected()){
+      for(const rol of vista.visibles){
+        const p=paginas[rol];if(!p||p.isClosed())continue;
+        try{visor.imagen(rol,await p.screenshot({type:'jpeg',quality:65,timeout:2500}));}catch{}
+      }
+      await new Promise(resolve=>setTimeout(resolve,350));
+    }
+  })();
   for(const rol of ['colegio','furgonista','apoderado','admin']) {
     const context=await browser.newContext({viewport:{width:1440,height:1000},locale:'es-CL',acceptDownloads:true});
-    await context.exposeBinding('__furgonDemoControl',async(source,{accion,valor})=>{
-      if(accion!=='estado') ritmo.controlar(accion,valor);
-      await source.page.evaluate(data=>window.__furgonDemoActualizar?.(data),{...mensaje,pausado:ritmo.pausado,manual:ritmo.manual,segundos:ritmo.segundos}).catch(()=>{});
-    });
-    await context.addInitScript(instalarControl);
     const page=await context.newPage(); paginas[rol]=page; await page.goto(origin,{waitUntil:'domcontentloaded'});
     page.on('pageerror',error=>{ informe.resultados.push({id:'error-js-'+Date.now(),titulo:`Error de JavaScript (${rol})`,estado:'FALLIDA',detalle:limpiar(error.message)}); guardarInforme(); });
   }
@@ -473,12 +525,12 @@ async function principal() {
     await mostrar(resultado.rol);
     try {
       await explicar(resultado.titulo,resultado.texto);
-      mensaje.estado='Ejecutando y comprobando…'; await actualizarPanel();
+      ocupado=true; mensaje.estado='Ejecutando y comprobando…'; await actualizarPanel();
       await ejecutar(); resultado.estado='APROBADA'; resultado.detalle='La operación y sus comprobaciones terminaron correctamente. '+resultado.texto;
     } catch(error) {
-      resultado.estado=error instanceof Bloqueo?'BLOQUEADA':'FALLIDA'; resultado.detalle=limpiar(error.message);
+      resultado.estado=ritmo.detenido?'PENDIENTE':error instanceof Bloqueo?'BLOQUEADA':'FALLIDA'; resultado.detalle=limpiar(error.message);
       console.error(`${resultado.estado}: ${resultado.titulo}\n${resultado.detalle}`);
-    }
+    } finally { ocupado=false; }
     const captura=`evidencias/${resultado.id}.png`;
     if(actual&&!actual.isClosed()) try {await actual.screenshot({path:path.join(directorio,captura),fullPage:true,mask:[actual.locator('input[type="password"]')]});resultado.captura=captura;} catch {}
     guardarInforme();
@@ -487,13 +539,16 @@ async function principal() {
   informe.fin=new Date().toISOString(); guardarInforme();
   const resumen=resumenDeResultados(informe.resultados);
   console.log(JSON.stringify(resumen)); console.log('Informe: '+path.join(directorio,'resultado.html'));
-  const reporte=await browser.newPage(); await reporte.goto(pathToFileURL(path.join(directorio,'resultado.html')).href); await reporte.bringToFront();
+  terminado=true;ritmo.pausado=true;mensaje.estado='Recorrido terminado. Abre Ver informe o elige un rol.';await actualizarPanel();
   if(!resumen.completo) process.exitCode=1;
-  if(!verificar) await new Promise(resolve=>browser.on('disconnected',resolve)); else await browser.close();
+  if(!verificar&&esperarCierre)await esperarCierre;
+  capturando=false;await browser.close().catch(()=>{});if(navegadorVisor)await navegadorVisor.close().catch(()=>{});
+  await capturasEnVivo;await visor.cerrar();
 }
 principal().catch(async error=>{
   informe.resultados.push({id:'inicio',titulo:'Ejecución del navegador',estado:'BLOQUEADA',detalle:limpiar(error.message)});
   informe.fin=new Date().toISOString();guardarInforme();console.error('No se pudo completar: '+limpiar(error.message));
   console.error('Informe guardado: '+path.join(directorio,'resultado.html')); process.exitCode=1;
-  if(browser) await browser.close().catch(()=>{});
+  capturando=false;if(browser) await browser.close().catch(()=>{});
+  if(navegadorVisor)await navegadorVisor.close().catch(()=>{});if(visor)await visor.cerrar();
 });

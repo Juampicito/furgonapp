@@ -8,7 +8,6 @@ export function nuevaEjecucion(fecha = new Date()) {
     correo: rol => `recorrido.${rol}.${id}@furgonapp.test`,
     patente: 'D' + crypto.randomBytes(4).toString('hex').slice(0, 7).toUpperCase() };
 }
-
 /** El reloj solo consume tiempo cuando no está pausado; siguiente libera una etapa. */
 export class Ritmo {
   constructor(segundos = 12, manual = false) {
@@ -56,36 +55,4 @@ export function htmlInforme(informe) {
   ${informe.resultados.map(r => `<tr><td>${escapar(r.titulo)}</td><td class="${escapar(r.estado)}">${escapar(r.estado)}</td><td>${escapar(r.detalle)}${r.captura ? `<br><a href="${escapar(r.captura)}">Ver captura</a>` : ''}</td></tr>`).join('')}
   </tbody></table><h2>Alcance</h2><p>Los registros son ficticios. Se usan formularios, mapas y respuestas reales del servidor. No se simulan aprobaciones ni Google Maps. Las comprobaciones de API se identifican como tales.</p>
   <p><small>Ejecución ${escapar(informe.id)} · ${escapar(informe.fin ?? informe.inicio)}</small></p></html>`;
-}
-
-/** Panel de exposición: se inserta solo en el navegador de prueba, no cambia la aplicación. */
-export function instalarControl() {
-  const montar = () => {
-    if (document.getElementById('furgon-demo-control')) return;
-    const host = document.createElement('div'); host.id = 'furgon-demo-control';
-    host.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647;width:390px;max-width:92vw;';
-    const shadow = host.attachShadow({mode:'open'});
-    shadow.innerHTML = `<style>*{box-sizing:border-box}section{font:14px system-ui;background:#132e25;color:#fff;padding:18px;border-radius:16px;box-shadow:0 8px 40px #0005}header{display:flex;justify-content:space-between;color:#b9d6c1}h2{font-size:18px;margin:10px 0}p{line-height:1.5;margin:8px 0}button{border:0;border-radius:8px;padding:9px 11px;cursor:pointer;background:#ebedcf;color:#142f25;font-weight:650}nav{display:flex;gap:6px;flex-wrap:wrap}small{display:block;color:#bdd3c3;margin:8px 0}input{width:55px;padding:5px}label{font-size:12px}#estado{color:#f8d97c}#cerrar{background:none;color:white;padding:0}details summary{cursor:pointer}details[open] p{max-height:180px;overflow:auto}</style>
-      <section><header><b>FurgonApp · demostración</b><button id="cerrar" title="Minimizar explicación">−</button></header>
-      <div id="cuerpo"><small id="etapa">Preparando recorrido</small><h2 id="titulo">Listo para comenzar</h2><p id="texto">Pulsa Continuar para avanzar automáticamente, o Siguiente para hacerlo a tu ritmo.</p><p id="estado">Pausado</p>
-      <nav><button id="pausa">Continuar</button><button id="siguiente">Siguiente →</button><button id="manual">Modo manual</button><button id="detener">Detener</button></nav>
-      <small><label>Segundos por etapa <input id="segundos" type="number" min="1" max="120" value="12"></label></small></div></section>`;
-    document.documentElement.append(host);
-    const enviar = (accion, valor) => Promise.resolve(window.__furgonDemoControl?.({accion, valor})).catch(() => {});
-    for (const accion of ['pausa','siguiente','manual','detener']) shadow.getElementById(accion).onclick = () => enviar(accion);
-    shadow.getElementById('segundos').onchange = e => enviar('segundos', e.target.value);
-    shadow.getElementById('cerrar').onclick = () => { const cuerpo = shadow.getElementById('cuerpo'); cuerpo.hidden = !cuerpo.hidden; };
-    // El estado se conserva en Node; cada navegación vuelve a pedir la etapa vigente.
-    window.__furgonDemoActualizar = data => {
-      shadow.getElementById('etapa').textContent = data.etapa ?? '';
-      shadow.getElementById('titulo').textContent = data.titulo ?? '';
-      shadow.getElementById('texto').textContent = data.texto ?? '';
-      shadow.getElementById('estado').textContent = data.estado ?? '';
-      shadow.getElementById('pausa').textContent = data.pausado ? 'Continuar' : 'Pausar';
-      shadow.getElementById('manual').textContent = data.manual ? 'Modo automático' : 'Modo manual';
-      shadow.getElementById('segundos').value = data.segundos ?? 12;
-    };
-    enviar('estado');
-  };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar, {once:true}); else montar();
 }

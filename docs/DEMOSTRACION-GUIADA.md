@@ -6,8 +6,21 @@ Con el servidor de FurgonApp encendido, ejecuta desde la raíz del proyecto:
 .\DEMOSTRAR-FURGONAPP.ps1 -Url 'https://qld-equally-publicly-effect.trycloudflare.com' -PausaSegundos 12
 ```
 
-Se abre Microsoft Edge con sesiones independientes para administrador, colegio,
-furgonista y apoderado. El recorrido empieza **pausado**. El panel flotante permite:
+Se abre **una sola pestaña de Microsoft Edge**. Reúne las sesiones independientes
+de administrador, colegio, furgonista y apoderado sin abrir cuatro pestañas visibles.
+El recorrido empieza **pausado**. Los botones de abajo permiten elegir:
+
+- **Todos juntos:** ver las cuatro vistas al mismo tiempo.
+- **Uno por uno:** ampliar automáticamente el rol de la etapa que está ejecutándose.
+- **Administrador / Colegio / Furgonista / Apoderado:** ampliar únicamente ese rol
+  y pausar el recorrido para revisarlo. Si hay una operación en curso, termina
+  esa etapa antes de permitir interacciones manuales.
+- **Ver informe:** consultar resultados dentro de la misma pestaña.
+
+Al ampliar un rol puedes hacer clic, desplazarte con la rueda y escribir en su
+vista. Cambiar de vista conserva sus formularios y su sesión: no vuelve a crear
+cuentas ni colegios. Para seguir la demostración, elige **Todos juntos** o
+**Uno por uno** y pulsa **Continuar**. El control del ritmo conserva:
 
 - **Continuar / Pausar:** avanzar automáticamente o detenerse para explicar.
 - **Siguiente:** liberar una etapa sin esperar la cuenta regresiva.
@@ -17,8 +30,11 @@ furgonista y apoderado. El recorrido empieza **pausado**. El panel flotante perm
 
 Puedes añadir `-Manual` al comando para explicar cada etapa a tu propio ritmo.
 `-Verificar` ejecuta el mismo recorrido sin pausas de exposición; no reemplaza el
-modo pausado cuando hay público. Cierra las ventanas del navegador de prueba para
+modo pausado cuando hay público. Cierra la pestaña del visor para
 terminar el proceso después de consultar el informe.
+
+Si tienes abierta la versión anterior con cuatro pestañas, cierra esa ejecución y
+vuelve a ejecutar el comando. El proceso antiguo no se actualiza mientras corre.
 
 ## Datos de cada ensayo
 
@@ -53,10 +69,18 @@ administrador publicado realmente exponga.
 Las funciones se ejecutan mediante la interfaz. Algunas validaciones de seguridad
 y consistencia se comprueban directamente por API y así se identifican en el
 panel. No se inyectan respuestas ficticias de Google ni se utiliza el backend
-aislado de las pruebas habituales. Si Google no confirma la dirección, el modo
-exposición se pausa para que puedas seleccionar una sugerencia y pulsar Siguiente.
+aislado de las pruebas habituales. El visor muestra imágenes en vivo de las
+sesiones reales que se ejecutan en segundo plano. No incrusta la aplicación en
+iframes ni modifica sus restricciones de seguridad.
 
-Al terminar abre un informe HTML y conserva JSON y capturas en
+Si Google no confirma la dirección, el modo exposición se pausa. Amplía el rol
+correspondiente, selecciona una sugerencia con el ratón o el teclado y vuelve a
+Todos juntos o Uno por uno para pulsar Siguiente. Las cargas de archivos y las
+descargas del ensayo las gestiona el automatizador; el visor no abre selectores
+de archivos del computador a través de sus imágenes.
+
+Al terminar deja los roles disponibles para revisión y permite ver el informe en
+la misma pestaña. Además conserva el informe HTML, JSON y capturas en
 `.tools/demostraciones/ID/`. Cada función queda **APROBADA**, **FALLIDA**,
 **BLOQUEADA**, **PENDIENTE** o **NO_IMPLEMENTADA**. Una función bloqueada no cuenta
 como aprobada. El informe se actualiza después de cada etapa, de modo que una
@@ -81,6 +105,8 @@ Necesita Node.js 20.9+, Microsoft Edge instalado, dependencias de `frontend` y
 conectividad al servidor y a Google Maps. La clave de Google debe admitir el dominio
 del túnel publicado. No modifica la configuración de seguridad del navegador.
 El lanzador instala las dependencias del proyecto con `npm ci` si faltan.
+El visor solo escucha en `127.0.0.1`, en un puerto disponible, y protege sus vistas
+y controles con una clave temporal por ejecución. No expone las sesiones a la red.
 
 Si la API responde 429 por registros recientes, la etapa queda fallida y el
 informe indica el bloqueo. Espera la ventana de 15 minutos antes de una nueva
@@ -89,5 +115,5 @@ ejecución. Cada ensayo normal registra solo tres cuentas.
 Pruebas del control y el informe:
 
 ```powershell
-node --test frontend/demostracion/soporte.test.mjs
+node --test frontend/demostracion/soporte.test.mjs frontend/demostracion/visor.test.mjs
 ```
